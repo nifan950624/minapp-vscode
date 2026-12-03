@@ -39,11 +39,11 @@
       "url": "https://github.com/iChenLei"
     }
   ],
-  "bugs": "https://github.com/wx-minapp/minapp-vscode/issues",
-  "homepage": "https://github.com/wx-minapp/minapp-vscode",
+  "bugs": "https://github.com/nifan950624/wechat_miniprogram_plugin/issues",
+  "homepage": "https://github.com/nifan950624/wechat_miniprogram_plugin",
   "repository": {
     "type": "git",
-    "url": "https://github.com/wx-minapp/minapp-vscode"
+    "url": "https://github.com/nifan950624/wechat_miniprogram_plugin"
   },
   "engines": {
     "vscode": "^1.59.1"

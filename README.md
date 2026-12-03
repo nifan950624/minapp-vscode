@@ -1,14 +1,14 @@
 <img align="right" width="90px" src="https://funimg.pddpic.com/mobile_piggy/0fe81c13-7691-49ae-bb6e-39586d58a1d7.png.slim.png" alt="wxml language features logo" />
 
 ## WXML - Language Service
-[![CI Status](https://github.com/wx-minapp/minapp-vscode/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wx-minapp/minapp-vscode/actions/workflows/ci.yml?query=branch%3Amaster)
-[![Deploy Status](https://github.com/wx-minapp/minapp-vscode/actions/workflows/deploy.yml/badge.svg)](https://github.com/wx-minapp/minapp-vscode/actions/workflows/deploy.yml)
-[![Visual Studio Marketplace](https://img.shields.io/visual-studio-marketplace/v/qiu8310.minapp-vscode?color=brightgreen&label=Visual%20Studio%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=qiu8310.minapp-vscode)
-![Marketplace Downloads](https://img.shields.io/visual-studio-marketplace/d/qiu8310.minapp-vscode)
-![Marketplace Installs](https://img.shields.io/visual-studio-marketplace/i/qiu8310.minapp-vscode)
-![Marketplace Rating](https://img.shields.io/visual-studio-marketplace/r/qiu8310.minapp-vscode)
+[![CI Status](https://github.com/nifan950624/wechat_miniprogram_plugin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nifan950624/wechat_miniprogram_plugin/actions/workflows/ci.yml)
+[![Deploy Status](https://github.com/nifan950624/wechat_miniprogram_plugin/actions/workflows/deploy.yml/badge.svg)](https://github.com/nifan950624/wechat_miniprogram_plugin/actions/workflows/deploy.yml)
+[![Visual Studio Marketplace](https://img.shields.io/visual-studio-marketplace/v/nifan950624.minapp-vscode?color=brightgreen&label=Visual%20Studio%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=nifan950624.minapp-vscode)
+![Marketplace Downloads](https://img.shields.io/visual-studio-marketplace/d/nifan950624.minapp-vscode)
+![Marketplace Installs](https://img.shields.io/visual-studio-marketplace/i/nifan950624.minapp-vscode)
+![Marketplace Rating](https://img.shields.io/visual-studio-marketplace/r/nifan950624.minapp-vscode)
 
-### 最近更新 【[CHANGELOG.md](https://github.com/wx-minapp/minapp-vscode/blob/main/CHANGELOG.md)】
+### 最近更新 【[CHANGELOG.md](https://github.com/nifan950624/wechat_miniprogram_plugin/blob/main/CHANGELOG.md)】
 > [@iChenLei](https://github.com/ichenlei) 已接手维护本插件，欢迎大家在钉钉群或者 [Github issues](https://github.com/wx-minapp/minapp-vscode/issues) 提意见。
 
 ### 主要功能
@@ -270,3 +270,9 @@ minapp 插件会自动将 .pug 文件关联到 `wxml-pug` 文件类型。所以�
 
 * 非小程序项目中，将 .pug 后缀的文件关联到 `pug` 文件类型
 * 小程序项目中，将 .pug 后缀的文件关联到 `wxml-pug` 文件类型
+
+### 发布
+
+把 `package.json` 的 `version` 和 `CHANGELOG.md` 顶部版本对齐后，推送同名 tag，例如 `v2.4.15`。GitHub Actions 会做类型检查、打包 vsix、用当前版本的更新说明创建 GitHub Release，并发布到 Visual Studio Marketplace。
+
+仓库需要配置 secret `VSCODE_TOKEN`，这是 Marketplace 的 Personal Access Token，权限选 Manage。也可以在 Actions 页面手动运行 Deploy。tag 和 `version` 不一致时发布会失败。

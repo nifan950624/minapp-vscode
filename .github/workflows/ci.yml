@@ -1,24 +1,28 @@
-# Github actions workflow name
 name: CI
 
-# Triggers the workflow on push or pull request events
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
-    branches: [main, master]
+    branches: [main]
 
 jobs:
-  VSCode-Test:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
-          fetch-depth: 2
-      - uses: actions/setup-node@v3
-        with:
-         node-version: '18'
-         cache: 'npm'
+          node-version: 20
+          cache: npm
+
       - run: npm install
-      # only test compile now, add unit test and e2e test in the future
       - run: npm run test-compile
+      - name: Package VSIX
+        run: npm run build:vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minapp-vscode-vsix
+          path: "*.vsix"
+          if-no-files-found: error
