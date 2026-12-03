@@ -1,21 +1,41 @@
 import { Config } from './lib/config'
-import { DefinitionProvider, TextDocument, Position, CancellationToken, Location, Uri, Range } from 'vscode'
+import { DefinitionProvider, TextDocument, Position, CancellationToken, Location, LocationLink, Uri, Range } from 'vscode'
 import { getTagAtPosition } from './getTagAtPosition'
 import { getClass } from './lib/StyleFile'
 import { getProp } from './lib/ScriptFile'
 import { closingTagName, findTagJsonSpan } from './componentNavigation'
-import { createNavigationFs, toLocation, workspaceRoots } from './lib/navigationFs'
+import { createNavigationFs, toLocation, toLocationLink, workspaceRoots } from './lib/navigationFs'
+import { findComponentProp } from './componentProp'
+import { findWxsDefinition, wxsSrcValueRange } from './wxsNavigation'
 
 const reserveWords = ['true', 'false']
 
 export class PropDefinitionProvider implements DefinitionProvider {
   constructor(public config: Config) {}
-  public async provideDefinition(document: TextDocument, position: Position, token: CancellationToken): Promise<Location[]> {
+  public async provideDefinition(document: TextDocument, position: Position, token: CancellationToken): Promise<Location[] | LocationLink[]> {
+    const text = document.getText()
+    const offset = document.offsetAt(position)
+    const wxs = findWxsDefinition(
+      document.fileName,
+      text,
+      offset,
+      this.config.getResolveRoots(document),
+      createNavigationFs(),
+      workspaceRoots()
+    )
+    if (wxs) {
+      const origin = wxsSrcValueRange(text, offset)
+      if (origin) return [toLocationLink(document, origin.start, origin.end, wxs)]
+      return [toLocation(wxs)]
+    }
+    if (wxs === null) return []
+
     const tag = getTagAtPosition(document, position)
     const locs: Location[] = []
 
     if (tag) {
       if (tag.isOnTagName) return this.componentJsonLocations(document, tag.name)
+      if (tag.isOnAttrName) return this.componentPropLocations(document, tag.name, tag.posWord)
       const { attrs, attrName, posWord } = tag
       const rawAttrValue = ((attrs['__' + attrName] || '') as string).replace(/^['"]|['"]$/g, '') // 去除引号
 
@@ -50,6 +70,18 @@ export class PropDefinitionProvider implements DefinitionProvider {
       return this.searchScript('prop', text, document)
     }
     return locs
+  }
+
+  private componentPropLocations(document: TextDocument, tagName: string, attrName: string): Location[] {
+    const span = findComponentProp(
+      document.fileName,
+      tagName,
+      attrName,
+      this.config.getResolveRoots(document),
+      createNavigationFs(),
+      workspaceRoots()
+    )
+    return span ? [toLocation(span)] : []
   }
 
   private componentJsonLocations(document: TextDocument, tagName: string): Location[] {

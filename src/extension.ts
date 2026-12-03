@@ -10,6 +10,7 @@ import HoverProvider from './plugin/HoverProvider'
 import WxmlFormatter from './plugin/WxmlFormatter'
 import { PropDefinitionProvider } from './plugin/PropDefinitionProvider'
 import { JsonDefinitionProvider } from './plugin/JsonDefinitionProvider'
+import { NavigationReferenceProvider } from './plugin/NavigationReferenceProvider'
 import WxmlAutoCompletion from './plugin/WxmlAutoCompletion'
 import PugAutoCompletion from './plugin/PugAutoCompletion'
 import VueAutoCompletion from './plugin/VueAutoCompletion'
@@ -36,6 +37,7 @@ export function activate(context: ExtensionContext): void {
   const documentHighlight = new WxmlDocumentHighlight(config)
   const propDefinitionProvider = new PropDefinitionProvider(config)
   const jsonDefinitionProvider = new JsonDefinitionProvider(config)
+  const navigationReferenceProvider = new NavigationReferenceProvider(config)
 
   const wxml = config.documentSelector.map(l => schemes(l))
   const pug = schemes('wxml-pug')
@@ -66,6 +68,10 @@ export function activate(context: ExtensionContext): void {
     // DefinitionProvider
     languages.registerDefinitionProvider([pug].concat(wxml), propDefinitionProvider),
     languages.registerDefinitionProvider([schemes('json'), schemes('jsonc')], jsonDefinitionProvider),
+    languages.registerReferenceProvider(
+      [vue].concat(wxml).concat([schemes('json'), schemes('jsonc'), schemes('javascript'), schemes('typescript')]),
+      navigationReferenceProvider
+    ),
 
     // 自动补全
     languages.registerCompletionItemProvider(

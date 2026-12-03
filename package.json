@@ -87,7 +87,7 @@
           "additionalProperties": {
             "type": "boolean"
           },
-          "markdownDescription": "查找引用时忽略的路径，写法与 `#search.exclude#` 相同。键是 glob（相对工作区根目录，或绝对路径），值为 `true` 时忽略，`false` 时不忽略。例如 `\"**/mock/**\": true`。node_modules、miniprogram_npm、dist、.git、coverage 默认已经忽略。"
+          "markdownDescription": "查找用法时忽略的路径，写法与 `#search.exclude#` 相同。键是 glob（相对工作区根目录，或绝对路径），值为 `true` 时忽略，`false` 时不忽略。例如 `\"**/mock/**\": true`。node_modules、miniprogram_npm、dist、.git、coverage 默认已经忽略。"
         },
         "minapp-vscode.showSuggestionOnEnter": {
           "type": "boolean",
@@ -355,7 +355,7 @@
       },
       {
         "command": "minapp-vscode.findReferences",
-        "title": "查找引用",
+        "title": "查找用法",
         "category": "minapp-vscode"
       }
     ],

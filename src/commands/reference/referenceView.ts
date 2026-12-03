@@ -80,7 +80,7 @@ class MiniappReferenceInput implements SymbolTreeInput {
   readonly title: string
 
   constructor(private readonly targetPath: string, readonly location: Location, private readonly hits: ReferenceHit[]) {
-    this.title = `引用 ${path.basename(targetPath)}`
+    this.title = `用法 ${path.basename(targetPath)}`
   }
 
   async resolve(): Promise<SymbolTreeModel | undefined> {
@@ -89,7 +89,7 @@ class MiniappReferenceInput implements SymbolTreeInput {
     const items = files.reduce((acc, file) => acc.concat(file.children), [] as ItemNode[])
     return {
       provider: new ReferenceProvider(files),
-      message: `${items.length} 个引用，${files.length} 个文件`,
+      message: `${items.length} 个用法，${files.length} 个文件`,
       navigation: {
         nearest: (uri, position) => nearest(items, uri, position),
         next: from => move(items, from, 1),

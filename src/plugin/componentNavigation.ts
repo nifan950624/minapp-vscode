@@ -33,7 +33,7 @@ interface TextToken {
   valueEnd: number
 }
 
-interface Registration {
+export interface Registration {
   name: string
   keyStart: number
   keyEnd: number
@@ -51,14 +51,23 @@ export function findTagJsonSpan(
   fsLike: FsLike,
   limitRoots: string[]
 ): SourceSpan | undefined {
-  if (!tagName) return undefined
-  const sibling = relatedJson(wxmlFile, fsLike)
-  const siblingHit = sibling ? findInFile(sibling, tagName, fsLike) : undefined
-  if (siblingHit) return siblingHit
+  const found = locateRegistration(wxmlFile, tagName, configuredRoots, fsLike, limitRoots)
+  if (!found) return undefined
+  const content = fsLike.readFile(found.file)
+  if (!content) return undefined
+  return toSpan(found.file, content, found.registration.keyStart, found.registration.keyEnd)
+}
 
-  const app = appJsonFile(wxmlFile, configuredRoots, fsLike, limitRoots)
-  if (!app || (sibling && path.normalize(sibling) === path.normalize(app))) return undefined
-  return findInFile(app, tagName, fsLike)
+export function findComponentSpec(
+  wxmlFile: string,
+  tagName: string,
+  configuredRoots: string[],
+  fsLike: FsLike,
+  limitRoots: string[]
+): { fromFile: string; spec: string } | undefined {
+  const found = locateRegistration(wxmlFile, tagName, configuredRoots, fsLike, limitRoots)
+  if (!found || !found.registration.spec.trim()) return undefined
+  return { fromFile: found.file, spec: found.registration.spec }
 }
 
 export function findComponentWxml(
@@ -92,12 +101,24 @@ export function closingTagName(line: string, character: number): string | undefi
   return name
 }
 
-function findInFile(file: string, tagName: string, fsLike: FsLike): SourceSpan | undefined {
-  const content = fsLike.readFile(file)
-  if (!content) return undefined
-  const registration = extractUsingComponents(content).find(item => item.name === tagName)
-  if (!registration) return undefined
-  return toSpan(file, content, registration.keyStart, registration.keyEnd)
+function locateRegistration(
+  wxmlFile: string,
+  tagName: string,
+  configuredRoots: string[],
+  fsLike: FsLike,
+  limitRoots: string[]
+): { file: string; registration: Registration } | undefined {
+  if (!tagName) return undefined
+  const sibling = relatedJson(wxmlFile, fsLike)
+  const app = appJsonFile(wxmlFile, configuredRoots, fsLike, limitRoots)
+  const sameApp = !!(sibling && app && path.normalize(sibling) === path.normalize(app))
+  for (const file of [sibling, sameApp ? undefined : app]) {
+    if (!file) continue
+    const content = fsLike.readFile(file)
+    const registration = content ? extractUsingComponents(content).find(item => item.name === tagName) : undefined
+    if (registration) return { file, registration }
+  }
+  return undefined
 }
 
 function relatedJson(filePath: string, fsLike: FsLike): string | undefined {
@@ -117,7 +138,7 @@ function appJsonFile(filePath: string, configuredRoots: string[], fsLike: FsLike
   return fsLike.isFile(app) ? app : undefined
 }
 
-function navigationRoots(filePath: string, configuredRoots: string[], fsLike: FsLike, limitRoots: string[]): string[] {
+export function navigationRoots(filePath: string, configuredRoots: string[], fsLike: FsLike, limitRoots: string[]): string[] {
   const mini = findMiniProgramRoot(filePath, configuredRoots, fsLike, limitRoots)
   if (mini) return [path.normalize(mini)]
   return configuredRoots.map(root => path.normalize(root))
@@ -176,14 +197,14 @@ function pickMarkup(spec: string, files: string[]): string | undefined {
   return undefined
 }
 
-function registrationAt(content: string, offset: number): Registration | undefined {
+export function registrationAt(content: string, offset: number): Registration | undefined {
   return extractUsingComponents(content).find(item =>
     (offset >= item.keyTokenStart && offset < item.keyTokenEnd) ||
     (offset >= item.specTokenStart && offset < item.specTokenEnd)
   )
 }
 
-function extractUsingComponents(content: string): Registration[] {
+export function extractUsingComponents(content: string): Registration[] {
   let index = content.charCodeAt(0) === 0xfeff ? 1 : 0
   index = skipTrivia(content, index)
   if (content[index] !== '{') return []

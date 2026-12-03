@@ -4,7 +4,7 @@
 *******************************************************************/
 
 import * as path from 'path'
-import { Location, Position, Range, Uri, workspace } from 'vscode'
+import { Location, LocationLink, Position, Range, TextDocument, Uri, workspace } from 'vscode'
 import { createNodeFs, FsLike } from '../../commands/reference/fsLike'
 import { SourceSpan } from '../componentNavigation'
 
@@ -26,8 +26,19 @@ export function workspaceRoots(): string[] {
 }
 
 export function toLocation(span: SourceSpan): Location {
-  return new Location(
-    Uri.file(span.file),
-    new Range(new Position(span.line, span.character), new Position(span.endLine, span.endCharacter))
-  )
+  return new Location(Uri.file(span.file), targetRange(span))
+}
+
+export function toLocationLink(document: TextDocument, originStart: number, originEnd: number, target: SourceSpan): LocationLink {
+  const range = targetRange(target)
+  return {
+    originSelectionRange: new Range(document.positionAt(originStart), document.positionAt(originEnd)),
+    targetUri: Uri.file(target.file),
+    targetRange: range,
+    targetSelectionRange: range,
+  }
+}
+
+function targetRange(span: SourceSpan): Range {
+  return new Range(new Position(span.line, span.character), new Position(span.endLine, span.endCharacter))
 }

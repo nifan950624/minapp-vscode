@@ -27,12 +27,12 @@ export async function findReferences(resource?: Uri | string): Promise<void> {
 
   const folders = workspace.workspaceFolders?.map(folder => folder.uri.fsPath) ?? [path.dirname(uri.fsPath)]
   const exclude = configuredExcludes()
-  const hits = await window.withProgress({ location: ProgressLocation.Window, title: '正在查找引用' }, (_progress, token) => {
+  const hits = await window.withProgress({ location: ProgressLocation.Window, title: '正在查找用法' }, (_progress, token) => {
     return searchReferences(uri.fsPath, targetIsDir, folders, () => token.isCancellationRequested, exclude)
   })
 
   if (!hits.length) {
-    window.showInformationMessage(`没有找到 ${path.basename(uri.fsPath)} 的引用`)
+    window.showInformationMessage(`没有找到 ${path.basename(uri.fsPath)} 的用法`)
     return
   }
   await showReferenceHits(uri.fsPath, hits)

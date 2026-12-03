@@ -1,0 +1,175 @@
+/******************************************************************
+ MIT License http://www.opensource.org/licenses/mit-license.php
+ Author Mora <qiuzhongleiabc@126.com> (https://github.com/qiu8310)
+*******************************************************************/
+
+import * as assert from 'assert'
+import * as fs from 'fs'
+import * as os from 'os'
+import * as path from 'path'
+import { createNodeFs, FsLike } from '../commands/reference/fsLike'
+import { collectReferences, ReferenceSpan } from '../plugin/navigationReferences'
+
+function write(file: string, content: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, content)
+}
+
+describe('navigation references', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'minapp-refs-'))
+  const mini = path.join(root, 'mini')
+  let disk: FsLike
+
+  const couponWxml = path.join(mini, 'components/coupon/index.wxml')
+  const couponJs = path.join(mini, 'components/coupon/index.js')
+  const couponWxs = path.join(mini, 'components/coupon/util.wxs')
+  const decoyWxml = path.join(mini, 'components/decoy/index.wxml')
+  const pageAWxml = path.join(mini, 'pages/a/index.wxml')
+  const pageAJson = path.join(mini, 'pages/a/index.json')
+  const pageBWxml = path.join(mini, 'pages/b/index.wxml')
+  const pageBJson = path.join(mini, 'pages/b/index.json')
+  const pageCWxml = path.join(mini, 'pages/c/index.wxml')
+
+  before(() => {
+    write(path.join(root, 'project.config.json'), '{ "miniprogramRoot": "mini/" }\n')
+    write(path.join(mini, 'app.json'), '{ "usingComponents": { "cmp-coupon": "/components/decoy/index" } }\n')
+    write(couponWxml, '<view>coupon</view>\n')
+    write(decoyWxml, '<view>decoy</view>\n')
+    write(couponJs, `Component({
+      properties: {
+        isTrip: Boolean,
+        from: String,
+      },
+      methods: {
+        isTrip() {}
+      }
+    })\n`)
+    write(couponWxs, `function showCouponSell(orderInfo) {
+      return orderInfo
+    }
+    function other() {}
+    module.exports = { showCouponSell }
+    `)
+    write(pageAJson, '{ "usingComponents": { "cmp-coupon": "/components/coupon/index" } }\n')
+    write(pageAWxml, `<wxs module="util" src="../../components/coupon/util.wxs"/>
+<cmp-coupon class="box" isTrip="{{true}}" from="a"></cmp-coupon>
+<cmp-coupon-tips />
+<view>{{util.showCouponSell(orderInfo)}}</view>
+<!-- <cmp-coupon /> -->
+`)
+    write(pageBJson, '{ "usingComponents": { "coupon": "../../components/coupon/index" } }\n')
+    write(pageBWxml, `<wxs module="util" src="/components/coupon/util.wxs"/>
+<coupon is-trip="{{false}}" />
+<text>{{util.showCouponSell(1)}}</text>
+`)
+    write(pageCWxml, `<view></view>
+<cmp-coupon />
+<wxs module="local">
+function showLocal(n) { return n }
+</wxs>
+<view>{{local.showLocal(1)}}</view>
+<text>{{local.showLocal(2)}}</text>
+`)
+    disk = createNodeFs()
+  })
+
+  function refsAt(file: string, needle: string, bias = 0): ReferenceSpan[] {
+    const content = fs.readFileSync(file, 'utf8')
+    const offset = content.indexOf(needle)
+    assert.ok(offset >= 0, needle)
+    return collectReferences(file, content, offset + bias, [root], disk, [root])
+  }
+
+  function brief(spans: ReferenceSpan[]): string[] {
+    return spans.map(span => {
+      const rel = path.relative(mini, span.file).split(path.sep).join('/')
+      const text = spanText(span)
+      return `${span.declaration ? 'D' : 'U'} ${rel} ${JSON.stringify(text)}`
+    }).sort()
+  }
+
+  function spanText(span: ReferenceSpan): string {
+    const content = disk.readFile(span.file) || ''
+    const lines = content.split(/\r?\n/)
+    if (span.line !== span.endLine) return ''
+    return (lines[span.line] || '').slice(span.character, span.endCharacter)
+  }
+
+  const couponUses = [
+    'D components/coupon/index.wxml ""',
+    'D pages/a/index.json "cmp-coupon"',
+    'D pages/b/index.json "coupon"',
+    'U pages/a/index.json "/components/coupon/index"',
+    'U pages/a/index.wxml "cmp-coupon"',
+    'U pages/a/index.wxml "cmp-coupon"',
+    'U pages/b/index.json "../../components/coupon/index"',
+    'U pages/b/index.wxml "coupon"',
+  ]
+
+  it('finds component tags, keys and paths from a tag', () => {
+    assert.deepStrictEqual(brief(refsAt(pageAWxml, 'cmp-coupon', 1)), couponUses)
+  })
+
+  it('finds the same component from its json path and from the component file', () => {
+    assert.deepStrictEqual(brief(refsAt(pageAJson, '/components/coupon/index', 1)), couponUses)
+    assert.deepStrictEqual(brief(refsAt(couponWxml, '<view', 1)), couponUses)
+  })
+
+  it('keeps a page override off the app.json component', () => {
+    assert.deepStrictEqual(brief(refsAt(pageCWxml, 'cmp-coupon', 1)), [
+      'D app.json "cmp-coupon"',
+      'D components/decoy/index.wxml ""',
+      'U app.json "/components/decoy/index"',
+      'U pages/c/index.wxml "cmp-coupon"',
+    ])
+  })
+
+  it('finds camel and kebab prop names, not a method with the same name', () => {
+    const expected = [
+      'D components/coupon/index.js "isTrip"',
+      'U pages/a/index.wxml "isTrip"',
+      'U pages/b/index.wxml "is-trip"',
+    ]
+    assert.deepStrictEqual(brief(refsAt(pageAWxml, 'isTrip', 1)), expected)
+    const fromJs = refsAt(couponJs, 'isTrip', 1)
+    assert.deepStrictEqual(brief(fromJs), expected)
+    const decl = fromJs.find(span => span.declaration)
+    assert.ok(decl)
+    assert.ok(decl.line < (disk.readFile(couponJs) || '').split(/\r?\n/).findIndex(line => line.includes('methods')))
+  })
+
+  it('does not treat class or a plain tag as a reference', () => {
+    assert.deepStrictEqual(refsAt(pageAWxml, 'class="box"', 1), [])
+    assert.deepStrictEqual(refsAt(pageCWxml, '<view', 1), [])
+  })
+
+  it('finds wxs src paths', () => {
+    const expected = [
+      'D components/coupon/util.wxs ""',
+      'U pages/a/index.wxml "../../components/coupon/util.wxs"',
+      'U pages/b/index.wxml "/components/coupon/util.wxs"',
+    ]
+    assert.deepStrictEqual(brief(refsAt(pageAWxml, 'src="../../components/coupon/util.wxs"', 1)), expected)
+    assert.deepStrictEqual(brief(refsAt(pageBWxml, '/components/coupon/util.wxs', 1)), expected)
+  })
+
+  it('finds wxs member calls and the function', () => {
+    const expected = [
+      'D components/coupon/util.wxs "showCouponSell"',
+      'U pages/a/index.wxml "util.showCouponSell"',
+      'U pages/b/index.wxml "util.showCouponSell"',
+    ]
+    assert.deepStrictEqual(brief(refsAt(pageAWxml, 'util.showCouponSell', 6)), expected)
+    assert.deepStrictEqual(brief(refsAt(couponWxs, 'showCouponSell', 1)), expected)
+  })
+
+  it('finds inline wxs members in the same page', () => {
+    const expected = [
+      'D pages/c/index.wxml "showLocal"',
+      'U pages/c/index.wxml "local.showLocal"',
+      'U pages/c/index.wxml "local.showLocal"',
+    ]
+    assert.deepStrictEqual(brief(refsAt(pageCWxml, 'local.showLocal', 6)), expected)
+    assert.deepStrictEqual(brief(refsAt(pageCWxml, 'function showLocal', 'function '.length)), expected)
+  })
+})
