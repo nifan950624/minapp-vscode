@@ -273,6 +273,4 @@ minapp 插件会自动将 .pug 文件关联到 `wxml-pug` 文件类型。所以�
 
 ### 发布
 
-把 `package.json` 的 `version` 和 `CHANGELOG.md` 顶部版本对齐后，推送同名 tag，例如 `v2.4.15`。GitHub Actions 会做类型检查、打包 vsix、用当前版本的更新说明创建 GitHub Release，并发布到 Visual Studio Marketplace。
-
-仓库需要配置 secret `VSCODE_TOKEN`，这是 Marketplace 的 Personal Access Token，权限选 Manage。也可以在 Actions 页面手动运行 Deploy。tag 和 `version` 不一致时发布会失败。
+把 `package.json` 的 `version` 和 `CHANGELOG.md` 顶部版本对齐后，推送同名 tag，例如 `v2.4.15`。GitHub Actions 会做类型检查、打包 vsix，并用当前版本的更新说明创建 GitHub Release。也可以在 Actions 页面手动运行 Deploy。tag 和 `version` 不一致时发布会失败。
