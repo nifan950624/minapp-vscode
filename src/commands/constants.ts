@@ -1,5 +1,6 @@
 export const COMMANDS = {
-  createComponent: 'minapp-vscode.createMiniprogramComponent'
+  createComponent: 'minapp-vscode.createMiniprogramComponent',
+  findReferences: 'minapp-vscode.findReferences',
 }
 
 export const CONTEXT_KEYS = {

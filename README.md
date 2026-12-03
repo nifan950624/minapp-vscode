@@ -14,6 +14,7 @@
 ### 主要功能
 
 * [一键创建小程序组件](#create-component)
+* [查找文件或目录的引用](#find-references)
 * [标签名与属性自动补全](#tag-and-attr)
 * [根据组件已有的属性，自动筛选出对应支持的属性集合](#smart-attr)
 * [属性值自动补全](#attr-value)
@@ -50,6 +51,22 @@
 }
 ```
 
+
+<a id="find-references"></a>
+
+### 查找文件或目录的引用
+
+在资源管理器里右键文件或目录，选择 `查找引用`。结果出现在 VS Code 的 References 侧边栏里，按文件分组，点击即可跳到对应位置。
+
+会识别这些引用：
+
+* 页面 / 组件 JSON 的 `usingComponents`
+* `app.json` 与 `module.config.json` 里的页面路径、`pagePath`、`entryPagePath`
+* WXML 的 `import` / `include` / `wxs` 等 `src`
+* WXSS / Less / Sass 的 `@import`
+* JS / TS 里的静态 `import`、`export from`、`require`
+
+目录只列出目录外面的引用。组件路径不带后缀时，同名的 `js` / `ts` / `wxml` / `json` / 样式文件视为同一个组件。变量拼接出来的路径不会出现在结果里。可以用 `minapp-vscode.exclude` 按 glob 过滤路径，写法和 `search.exclude` 一样，例如 `{ "**/mock/**": true, "src/legacy": true, "*.spec.js": true }`。
 
 <a id="tag-and-attr"></a>
 

@@ -1,3 +1,7 @@
+2.4.15 / 2026-12-03
+==================
+* 功能: 资源管理器中右键文件或目录，查找小程序引用并在 References 视图中展示
+
 2.4.14 / 2024-11-23
 ==================
 * fix: prettier.format异步接口兼容支持 [#185](https://github.com/wx-minapp/minapp-vscode/pull/185)

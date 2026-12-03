@@ -3,8 +3,8 @@ import { DefinitionProvider, TextDocument, Position, CancellationToken, Location
 import { getTagAtPosition } from './getTagAtPosition'
 import { getClass } from './lib/StyleFile'
 import { getProp } from './lib/ScriptFile'
-import { definitionTagName } from '../common/src'
-import { getCustomOptions, getLanguage } from './lib/helper'
+import { closingTagName, findTagJsonSpan } from './componentNavigation'
+import { createNavigationFs, toLocation, workspaceRoots } from './lib/navigationFs'
 
 const reserveWords = ['true', 'false']
 
@@ -15,16 +15,7 @@ export class PropDefinitionProvider implements DefinitionProvider {
     const locs: Location[] = []
 
     if (tag) {
-      const language = getLanguage(document, position);
-      if (tag.isOnTagName) {
-        if (language) {
-          const component = await definitionTagName(tag.name, language, getCustomOptions(this.config, document));
-          if (component && component.path) {
-            locs.push(new Location(Uri.file(component.path), new Position(0, 0)))
-          }
-        }
-        return locs;
-      }
+      if (tag.isOnTagName) return this.componentJsonLocations(document, tag.name)
       const { attrs, attrName, posWord } = tag
       const rawAttrValue = ((attrs['__' + attrName] || '') as string).replace(/^['"]|['"]$/g, '') // 去除引号
 
@@ -50,6 +41,8 @@ export class PropDefinitionProvider implements DefinitionProvider {
         return this.searchScript('method', posWord, document)
       }
     } else {
+      const closing = closingTagName(document.lineAt(position.line).text, position.character)
+      if (closing) return this.componentJsonLocations(document, closing)
       // 判断是否是在 {{ }} 中
       const range = document.getWordRangeAtPosition(position, /\{\{[\s\w]+\}\}/)
       if (!range) return locs
@@ -57,6 +50,17 @@ export class PropDefinitionProvider implements DefinitionProvider {
       return this.searchScript('prop', text, document)
     }
     return locs
+  }
+
+  private componentJsonLocations(document: TextDocument, tagName: string): Location[] {
+    const span = findTagJsonSpan(
+      document.fileName,
+      tagName,
+      this.config.getResolveRoots(document),
+      createNavigationFs(),
+      workspaceRoots()
+    )
+    return span ? [toLocation(span)] : []
   }
 
   searchScript(type: 'prop' | 'method', word: string, doc: TextDocument): Location[] {

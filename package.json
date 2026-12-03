@@ -2,8 +2,8 @@
   "name": "minapp-vscode",
   "displayName": "WXML - Language Service",
   "description": "WXML Language Support",
-  "version": "2.4.14",
-  "publisher": "qiu8310",
+  "version": "2.4.15",
+  "publisher": "nifan950624",
   "extensionKind": [
     "workspace"
   ],
@@ -57,7 +57,8 @@
     "workspaceContains:**/app.wxss",
     "onLanguage:wxml-pug",
     "onLanguage:wxml",
-    "onLanguage:vue"
+    "onLanguage:vue",
+    "onCommand:minapp-vscode.findReferences"
   ],
   "main": "./dist/extension",
   "contributes": {
@@ -79,6 +80,14 @@
           "items": {
             "type": "string"
           }
+        },
+        "minapp-vscode.exclude": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "markdownDescription": "查找引用时忽略的路径，写法与 `#search.exclude#` 相同。键是 glob（相对工作区根目录，或绝对路径），值为 `true` 时忽略，`false` 时不忽略。例如 `\"**/mock/**\": true`。node_modules、miniprogram_npm、dist、.git、coverage 默认已经忽略。"
         },
         "minapp-vscode.showSuggestionOnEnter": {
           "type": "boolean",
@@ -323,6 +332,18 @@
           "command": "minapp-vscode.createMiniprogramComponent",
           "group": "navigation@10",
           "when": "minapp-vscode:init && resourceExtname == '' && activeViewlet == 'workbench.view.explorer'"
+        },
+        {
+          "command": "minapp-vscode.findReferences",
+          "group": "4_search",
+          "when": "minapp-vscode:init"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "minapp-vscode.findReferences",
+          "when": "minapp-vscode:init",
+          "group": "4_search"
         }
       ]
     },
@@ -330,6 +351,11 @@
       {
         "command": "minapp-vscode.createMiniprogramComponent",
         "title": "New Miniprogram Component",
+        "category": "minapp-vscode"
+      },
+      {
+        "command": "minapp-vscode.findReferences",
+        "title": "查找引用",
         "category": "minapp-vscode"
       }
     ],

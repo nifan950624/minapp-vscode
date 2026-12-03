@@ -9,6 +9,7 @@ import LinkProvider from './plugin/LinkProvider'
 import HoverProvider from './plugin/HoverProvider'
 import WxmlFormatter from './plugin/WxmlFormatter'
 import { PropDefinitionProvider } from './plugin/PropDefinitionProvider'
+import { JsonDefinitionProvider } from './plugin/JsonDefinitionProvider'
 import WxmlAutoCompletion from './plugin/WxmlAutoCompletion'
 import PugAutoCompletion from './plugin/PugAutoCompletion'
 import VueAutoCompletion from './plugin/VueAutoCompletion'
@@ -16,6 +17,7 @@ import WxmlDocumentHighlight from './plugin/WxmlDocumentHighlight'
 import ActiveTextEditorListener from './plugin/ActiveTextEditorListener'
 import { config, configActivate, configDeactivate } from './plugin/lib/config'
 import { createMiniprogramComponent } from './commands/createMiniprogramComponent'
+import { findReferences } from './commands/findReferences'
 import { COMMANDS, CONTEXT_KEYS } from './commands/constants'
 
 export function activate(context: ExtensionContext): void {
@@ -33,6 +35,7 @@ export function activate(context: ExtensionContext): void {
   const autoCompletionVue = new VueAutoCompletion(autoCompletionPug, autoCompletionWxml)
   const documentHighlight = new WxmlDocumentHighlight(config)
   const propDefinitionProvider = new PropDefinitionProvider(config)
+  const jsonDefinitionProvider = new JsonDefinitionProvider(config)
 
   const wxml = config.documentSelector.map(l => schemes(l))
   const pug = schemes('wxml-pug')
@@ -42,6 +45,7 @@ export function activate(context: ExtensionContext): void {
   context.subscriptions.push(
     // 注册命令
     commands.registerCommand(COMMANDS.createComponent, createMiniprogramComponent),
+    commands.registerCommand(COMMANDS.findReferences, findReferences),
 
     // 给模板中的 脚本 添加特殊颜色
     new ActiveTextEditorListener(config),
@@ -61,6 +65,7 @@ export function activate(context: ExtensionContext): void {
 
     // DefinitionProvider
     languages.registerDefinitionProvider([pug].concat(wxml), propDefinitionProvider),
+    languages.registerDefinitionProvider([schemes('json'), schemes('jsonc')], jsonDefinitionProvider),
 
     // 自动补全
     languages.registerCompletionItemProvider(
