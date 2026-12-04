@@ -15,7 +15,7 @@ import { filesForSpecifier, isInsideOrSame } from '../commands/reference/resolve
  */
 
 const JSON_EXTS = ['.json', '.jsonc', '.cjson']
-const MARKUP_EXTS = ['.wxml', '.qml', '.vue', '.wpy']
+const MARKUP_EXTS = ['.wxml', '.vue', '.wpy']
 
 export interface SourceSpan {
   file: string
@@ -144,7 +144,7 @@ export function navigationRoots(filePath: string, configuredRoots: string[], fsL
   return configuredRoots.map(root => path.normalize(root))
 }
 
-function findMiniProgramRoot(startFile: string, configuredRoots: string[], fsLike: FsLike, limitRoots: string[]): string | undefined {
+export function findMiniProgramRoot(startFile: string, configuredRoots: string[], fsLike: FsLike, limitRoots: string[]): string | undefined {
   const limits = limitRoots.length ? limitRoots : configuredRoots
   let dir = path.dirname(path.normalize(startFile))
   for (let i = 0; i < 30; i++) {
@@ -184,7 +184,7 @@ function insideAny(dir: string, roots: string[]): boolean {
 
 function pickMarkup(spec: string, files: string[]): string | undefined {
   const base = spec.replace(/\\/g, '/').replace(/\/+$/, '').split('/').pop() || ''
-  const stem = base.replace(/\.(wxml|qml|vue|wpy|js|ts|json|wxss)$/i, '')
+  const stem = base.replace(/\.(wxml|vue|wpy|js|ts|json|wxss)$/i, '')
   for (const ext of MARKUP_EXTS) {
     const wanted = (stem + ext).toLowerCase()
     const exact = files.find(file => path.basename(file).toLowerCase() === wanted)

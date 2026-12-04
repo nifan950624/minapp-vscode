@@ -18,8 +18,11 @@ import WxmlDocumentHighlight from './plugin/WxmlDocumentHighlight'
 import ActiveTextEditorListener from './plugin/ActiveTextEditorListener'
 import { config, configActivate, configDeactivate } from './plugin/lib/config'
 import { createMiniprogramComponent } from './commands/createMiniprogramComponent'
+import { createMiniprogramPage } from './commands/createMiniprogramPage'
+import { extractComponent, renameComponentGroup } from './commands/groupActions'
 import { findReferences } from './commands/findReferences'
 import { COMMANDS, CONTEXT_KEYS } from './commands/constants'
+import { registerMiniprogramFeatures } from './plugin/miniprogramDiagnostics'
 
 export function activate(context: ExtensionContext): void {
   configActivate()
@@ -39,7 +42,7 @@ export function activate(context: ExtensionContext): void {
   const jsonDefinitionProvider = new JsonDefinitionProvider(config)
   const navigationReferenceProvider = new NavigationReferenceProvider(config)
 
-  const wxml = config.documentSelector.map(l => schemes(l))
+  const markup = unique([...config.documentSelector, 'wxml']).map(language => schemes(language))
   const pug = schemes('wxml-pug')
   const vue = schemes('vue')
   const enter = config.showSuggestionOnEnter ? ['\n'] : []
@@ -47,35 +50,38 @@ export function activate(context: ExtensionContext): void {
   context.subscriptions.push(
     // 注册命令
     commands.registerCommand(COMMANDS.createComponent, createMiniprogramComponent),
+    commands.registerCommand(COMMANDS.createPage, createMiniprogramPage),
     commands.registerCommand(COMMANDS.findReferences, findReferences),
+    commands.registerCommand(COMMANDS.extractComponent, extractComponent),
+    commands.registerCommand(COMMANDS.renameGroup, renameComponentGroup),
 
     // 给模板中的 脚本 添加特殊颜色
     new ActiveTextEditorListener(config),
 
     // hover 效果
-    languages.registerHoverProvider([pug, vue].concat(wxml), hoverProvider),
+    languages.registerHoverProvider([pug, vue].concat(markup), hoverProvider),
 
     // 添加 link
-    languages.registerDocumentLinkProvider([pug].concat(wxml), linkProvider),
+    languages.registerDocumentLinkProvider([pug].concat(markup), linkProvider),
 
     // 高亮匹配的标签
-    languages.registerDocumentHighlightProvider(wxml, documentHighlight),
+    languages.registerDocumentHighlightProvider(markup, documentHighlight),
 
     // 格式化
-    languages.registerDocumentFormattingEditProvider(wxml, formatter),
-    languages.registerDocumentRangeFormattingEditProvider(wxml, formatter),
+    languages.registerDocumentFormattingEditProvider(markup, formatter),
+    languages.registerDocumentRangeFormattingEditProvider(markup, formatter),
 
     // DefinitionProvider
-    languages.registerDefinitionProvider([pug].concat(wxml), propDefinitionProvider),
+    languages.registerDefinitionProvider([pug].concat(markup), propDefinitionProvider),
     languages.registerDefinitionProvider([schemes('json'), schemes('jsonc')], jsonDefinitionProvider),
     languages.registerReferenceProvider(
-      [vue].concat(wxml).concat([schemes('json'), schemes('jsonc'), schemes('javascript'), schemes('typescript')]),
+      [vue].concat(markup).concat([schemes('json'), schemes('jsonc'), schemes('javascript'), schemes('typescript')]),
       navigationReferenceProvider
     ),
 
     // 自动补全
     languages.registerCompletionItemProvider(
-      wxml,
+      markup,
       autoCompletionWxml,
       '<',
       ' ',
@@ -83,6 +89,8 @@ export function activate(context: ExtensionContext): void {
       '@',
       '.',
       '-',
+      '[',
+      '{',
       '"',
       "'",
       '/',
@@ -92,6 +100,8 @@ export function activate(context: ExtensionContext): void {
     // trigger 需要是上两者的和
     languages.registerCompletionItemProvider(vue, autoCompletionVue, '<', ' ', ':', '@', '.', '-', '(', '"', "'")
   )
+
+  registerMiniprogramFeatures(context)
 
   // 标记插件激活状态
   commands.executeCommand('setContext', CONTEXT_KEYS.init, true);
@@ -136,4 +146,8 @@ function autoConfig() {
 
 export function schemes(key: string): any {
   return { scheme: 'file', language: key }
+}
+
+function unique(items: string[]): string[] {
+  return [...new Set(items)]
 }

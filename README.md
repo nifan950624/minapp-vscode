@@ -1,276 +1,227 @@
-<img align="right" width="90px" src="https://funimg.pddpic.com/mobile_piggy/0fe81c13-7691-49ae-bb6e-39586d58a1d7.png.slim.png" alt="wxml language features logo" />
+# WXML - Language Service
 
-## WXML - Language Service
-[![CI Status](https://github.com/nifan950624/wechat_miniprogram_plugin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nifan950624/wechat_miniprogram_plugin/actions/workflows/ci.yml)
-[![Deploy Status](https://github.com/nifan950624/wechat_miniprogram_plugin/actions/workflows/deploy.yml/badge.svg)](https://github.com/nifan950624/wechat_miniprogram_plugin/actions/workflows/deploy.yml)
-[![Visual Studio Marketplace](https://img.shields.io/visual-studio-marketplace/v/nifan950624.minapp-vscode?color=brightgreen&label=Visual%20Studio%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=nifan950624.minapp-vscode)
-![Marketplace Downloads](https://img.shields.io/visual-studio-marketplace/d/nifan950624.minapp-vscode)
+微信小程序的 WXML 语言服务。补全、跳转、格式化，以及组件和页面的创建、重命名、引用查找。
+
+[![CI](https://github.com/nifan950624/minapp-vscode/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nifan950624/minapp-vscode/actions/workflows/ci.yml)
+[![Deploy](https://github.com/nifan950624/minapp-vscode/actions/workflows/deploy.yml/badge.svg)](https://github.com/nifan950624/minapp-vscode/actions/workflows/deploy.yml)
+[![Visual Studio Marketplace](https://img.shields.io/visual-studio-marketplace/v/nifan950624.minapp-vscode?color=brightgreen&label=Marketplace)](https://marketplace.visualstudio.com/items?itemName=nifan950624.minapp-vscode)
 ![Marketplace Installs](https://img.shields.io/visual-studio-marketplace/i/nifan950624.minapp-vscode)
-![Marketplace Rating](https://img.shields.io/visual-studio-marketplace/r/nifan950624.minapp-vscode)
 
-### 最近更新 【[CHANGELOG.md](https://github.com/nifan950624/wechat_miniprogram_plugin/blob/main/CHANGELOG.md)】
-> [@iChenLei](https://github.com/ichenlei) 已接手维护本插件，欢迎大家在钉钉群或者 [Github issues](https://github.com/wx-minapp/minapp-vscode/issues) 提意见。
+本仓库是 [wx-minapp/minapp-vscode](https://github.com/wx-minapp/minapp-vscode) 的 fork。上游由 [Mora](https://github.com/qiu8310) 创建，后由 [iChenLei](https://github.com/iChenLei) 维护。这个 fork 由 [nifan950624](https://github.com/nifan950624) 继续维护，问题请提到 [本仓库的 Issues](https://github.com/nifan950624/minapp-vscode/issues)。许可证仍是 MIT。
 
-### 主要功能
+更新记录见 [CHANGELOG.md](./CHANGELOG.md)。
 
-* [一键创建小程序组件](#create-component)
-* [查找文件或目录的用法](#find-references)
-* [标签名与属性自动补全](#tag-and-attr)
-* [根据组件已有的属性，自动筛选出对应支持的属性集合](#smart-attr)
-* [属性值自动补全](#attr-value)
-* [点击模板文件中的函数或属性跳转到 js/ts 定义的地方（纯 wxml 或 pug 文件才支持，vue 文件不完全支持）](#attr-definition)
-* [样式名自动补全（纯 wxml 或 pug 文件才支持，vue 文件不完全支持）](#attr-class-value)
-* [在 vue 模板文件中也能自动补全，同时支持 pug 语言](#vue)
-* [支持 link（纯 wxml 或 pug 文件才支持，vue 文件不支持）](#link)
-* [自定义组件自动补全（纯 wxml 文件才支持，vue 或 pug 文件不支持）](#custom-component)
-* [模板文件中 js 变量高亮（纯 wxml 或 pug 文件才支持，vue 文件不支持）](#highlight)
-* [内置 snippets](#snippets)
-* [支持 emmet 写法](#emmet)
-* [wxml 格式化](#wxml-formatter)
+## 语言
 
-> **所有自动补全的模板数据都来自于官方文档，通过[脚本](https://github.com/wx-minapp/minapp-generator)自动获取的**
+工作区里有 `project.config.json` 或 `app.wxss` 时，插件按小程序项目启用。
 
-<a id="create-component"></a>
+| 语言 | 文件 | 说明 |
+| --- | --- | --- |
+| `wxml` | `.wxml` | 模板、补全、跳转、诊断、格式化 |
+| `wxml-pug` | `.pug`、`.wpug` | Pug 模板上的小程序补全 |
+| `javascript` | `.wxs` | 语法沿用 JavaScript |
+| `css` | `.wxss` | 语法沿用 CSS |
+| `jsonc` | `.cjson` | 带注释的 JSON |
 
-### 一键创建小程序组件
+Vue 单文件组件里，`<template>` 可以声明小程序模板，见下文 [Vue 与 Pug](#vue-与-pug)。
 
-* 右键可以看到 `New Miniprogram Component` 选项，输入组件名即可一键创建 `.wxml`/`.js`/`.wxss`/`.json` 以及组件文件夹
-* 创建成功后自动打开 `js` 文件
+## 组件和页面
 
-![示例图片](https://funimg.pddpic.com/mobile_piggy/958baa82-f263-402f-8887-b1eaabffbc7c.gif)
+资源管理器、编辑器和编辑器标签上的右键命令都收在「WXML」里。资源管理器里可以：
 
-* 创建组件支持配置 css/wxml/js 后缀，比如项目使用 less/vue/ts
+| 命令 | 作用 |
+| --- | --- |
+| 创建小程序组件 | 建 `名字/名字.*` 四件套，使用 Component 模板，并打开脚本 |
+| 创建小程序页面 | 同样建四件套。可选 Page API 或 Component API，并把页面路径写入 `app.json` 的 `pages` |
 
-![示例图片](https://funimg.pddpic.com/mobile_piggy/a4af85c2-d4cb-44f2-aa47-831b80b20c7a.gif)
+后缀由配置决定，默认 `wxml` / `js` / `wxss`。
 
 ```jsonc
 {
-  "minapp-vscode.cssExtname": "less", // 默认 wxss，支持 styl sass scss less css
-  "minapp-vscode.wxmlExtname": "vue", // 默认 wxml，支持 vue wpy
-  "minapp-vscode.jsExtname": "ts" // 默认 js，支持 ts coffee
+  "minapp-vscode.wxmlExtname": "vue", // wxml、vue、wpy
+  "minapp-vscode.jsExtname": "ts", // js、ts、coffee
+  "minapp-vscode.cssExtname": "less" // wxss、css、less、scss、sass、styl
 }
 ```
 
+页面路径是相对小程序根目录的 posix 路径，不带前导斜杠。名字不能为空，也不能包含斜杠或 `..`。
 
-<a id="find-references"></a>
+其他文件命令：
 
-### 查找文件或目录的用法
+| 命令 | 出现位置 | 作用 |
+| --- | --- | --- |
+| 提取为自定义组件 | 编辑器里 wxml 的「WXML」 | 在同目录生成组件四件套，用 `<名字></名字>` 替换选区，并在当前 json 写入 `./名字` |
+| 重命名小程序组件或页面 | 资源管理器的「WXML」 | 改同组文件，并更新 json、wxml、样式里的路径。`index.*` 会连同所在文件夹一起改 |
+| 查找用法 | 资源管理器、编辑器标题的「WXML」 | 在 References 视图里列出谁引用了这个文件或目录 |
 
-在资源管理器里右键文件或目录，选择 `查找用法`。结果出现在 VS Code 的 References 侧边栏里，按文件分组，点击即可跳到对应位置。
+重命名会拒绝 `app` 这组文件。引用先按旧路径解析，再写成新的相对路径，然后才移动文件。提取出的组件名需匹配 `/^[a-z][a-z0-9_-]*$/`。
 
-会识别这些用法：
+## 查找用法
 
-* 页面 / 组件 JSON 的 `usingComponents`
-* `app.json` 与 `module.config.json` 里的页面路径、`pagePath`、`entryPagePath`
-* WXML 的 `import` / `include` / `wxs` 等 `src`
-* WXSS / Less / Sass 的 `@import`
-* JS / TS 里的静态 `import`、`export from`、`require`
+会收集这些静态引用：
 
-目录只列出目录外面的用法。组件路径不带后缀时，同名的 `js` / `ts` / `wxml` / `json` / 样式文件视为同一个组件。变量拼接出来的路径不会出现在结果里。可以用 `minapp-vscode.exclude` 按 glob 过滤路径，写法和 `search.exclude` 一样，例如 `{ "**/mock/**": true, "src/legacy": true, "*.spec.js": true }`。
+- json 里的 `usingComponents`
+- `app.json`、`module.config.json` 里的页面路径、`pagePath`、`entryPagePath`
+- wxml 的 `import`、`include`、`wxs` 的 `src`
+- wxss / css / less / scss 的 `@import`
+- js / ts 里的静态 `import`、`export from`、`require`
 
-<a id="tag-and-attr"></a>
+不带后缀的组件路径，会把同名的 `js`、`ts`、`wxml`、`json` 和样式文件视为同一个组件。目录只显示目录外面的用法。字符串拼接出来的路径不会出现。
 
-### 标签名与属性名自动补全
+`minapp-vscode.exclude` 的写法和 `search.exclude` 一样。`node_modules`、`miniprogram_npm`、`dist`、`.git`、`coverage` 默认忽略。
 
-* wxml 中需要输入 `<` 才会触发标签补全，而 pug 语言只需要写标签开头即能触发标签补全
-* 输入空格会触发对应标签的属性补全
-
-![示例图片](https://n1image.hjfile.cn/res7/2018/03/01/13631761451ae134c6eb3ea2ed1a6a12.gif)
-
-
-<a id="smart-attr"></a>
-
-### 根据组件已有的属性，自动筛选出对应支持的属性集合
-
-- 当 picker 的 mode="selector" 时，有 `range` 和 `range-key` 的属性
-- 当 picker 的 mode="time" 时，有 `start` 和 `end` 的属性
-
-![示例图片](https://n1image.hjfile.cn/res7/2018/03/09/5c5704b51a37df84b5c6663d29a545f6.gif)
-
-<a id="attr-value"></a>
-
-### 属性值自动补全（有可选值的情况下才会触发补全）
-
-- 在属性值中输入空格可以触发，补全后自动会将空格覆盖
-
-![示例图片](https://n1image.hjfile.cn/res7/2018/03/10/aaba780a36f1de1b87687295bc6fc922.gif)
-
-<a id="attr-definition"></a>
-
-### 点击模板文件中的函数或属性跳转到 js/ts 定义的地方（纯 wxml 或 pug 文件才支持，vue 文件不完全支持）
-
-**功能还不完善，只会查找和当前模板同名的脚本文件，所以有可能会找不到 JS 中的定义**
-
-![示例图片](https://n1image.hjfile.cn/res7/2018/11/20/c8d41ef5bce1b2128bb7a830d06338b9.gif)
-
-<a id="attr-class-value"></a>
-
-### 样式名自动补全（纯 wxml 或 pug 文件才支持，vue 文件不完全支持）
-
-系统会自动获取和当前模板同名的样式文件中的所有样式名，同时还能获取样式名上的 `/** */` 中的文档；如果有全局的样式，需要通过配置项 `minapp-vscode.globalStyleFiles` 来指定。
-
-- 默认会获取和当前模板同名的样式文件中的名称
-
-  **注意：如果样式文件是 `@import` 了另一个样式文件，则程序不会去获取这个引入的文件中的样式名**
-
-- 另外可以使用 `minapp-vscode.globalStyleFiles` 来指定一些全局的样式文件，这样在输入 `class=""` 后就也会出现这些文件中的样式名
-
-  **小程序的 app.wxss 一般是全局的样式，所以需要你手动通过此配置来指定，如配置 `minapp-vscode.globalStyleFiles: ["src/app.wxss"]`**
-
-- 另外也可以使用 `minapp-vscode.styleExtensions` 来指定系统使用的样式文件的后缀
-
-  **建议配置此项，系统默认会查找各种后缀的样式文件，为避免不必要的性能损耗，最好配置成项目中使用的后缀！**
-
-> **注意：不支持 `sass` 这种缩进排版的样式文件**
-
-![示例图片](https://n1image.hjfile.cn/res7/2018/11/15/559184bb3ff7cc2fb76c204010f6f042.gif)
-
-<a id="vue"></a>
-
-### 在 vue 模板文件中也能自动补全，同时支持 pug 语言
-
-vue 中的 template 板支持两个属性：
-
-1. `lang` 可以设置为 `"wxml"` 或 `"pug"`，表示使用的语言（**在类 vue 框架中指定 `lang` 属性可能会导致编译报错，你可以使用 `xlang` 替代，但这样会同时出现 vue 和 minapp 的补全**）
-2. `minapp` 可以设置为 `"native"`, `"wepy"`，`"mpx"` 或 `"mpvue"`，表示使用的框架，默认为 `"mpvue"`
-
-如:
-
-* `<template lang="wxml" minapp="native">`   表示使用 wxml 语言，不使用任何框架
-* `<template lang="pug" minapp="mpvue">`     表示使用 pug 语言，并使用 mpvue 框架
-
-> 注意，[mpvue 中指定 lang="wxml" 会报错](https://github.com/Meituan-Dianping/mpvue/issues/208)，需要等待作者修复！不过
-> 你可以临时使用 `xlang="wxml"`，但这样同时也会触发 vue 的自动补全
-
-指定为不同的 minapp 值会触发对应框架的自动补全，由于本人没有使用 wepy 和 mpvue 开发过，所以这些自动补全是根据官方文档说明而加上的，如果有错误，欢迎 PR（只需要修改文件 [src/plugin/lib/language.ts](https://github.com/wx-minapp/minapp-vscode/blob/main/src/plugin/lib/language.ts))
-
-![示例图片](https://n1image.hjfile.cn/res7/2018/04/09/0b4573624091b04566232c38df08e323.gif)
-
-<a id="link"></a>
-
-### 支持 link（纯 wxml 或 pug 文件才支持，vue 文件不支持）
-
-- 默认只会 link src 标签，并且文件需要存在，不存在不会加 link
-- 可以配置 `minapp-vscode.linkAttributeNames` 来扩展额外的支持 link 的标签，将此值配置成空数组，可以禁用 link 功能
-- 可以配置 `minapp-vscode.resolveRoots` 来使用相对目录解析图片路径
-
-![示例图片](https://n1image.hjfile.cn/res7/2018/04/27/dd7f301dc1e1593209d7f7ac169fd047.gif)
-
-<a id="custom-component"></a>
-
-### 自定义组件自动补全（纯 wxml 文件才支持，vue 或 pug 文件不支持）
-
-- 自动获取对应 json 文件中的组件信息
-- 优先提示自定义组件
-- 自动获取组件中属性的描述
-
-![示例图片](https://n1image.hjfile.cn/res7/2018/03/09/fce0b3e9496cae95c1c81523725a1fef.gif)
-
-<a id="highlight"></a>
-
-### 模板文件中 js 变量高亮（纯 wxml 或 pug 文件才支持，vue 文件不支持）
-
-- 默认关闭高亮，可以配置 `minapp-vscode.disableDecorate` 为 `true` 来开启高亮
-- 默认高亮颜色使用紫色，可以配置 `minapp-vscode.decorateType` 来使用你喜欢的颜色，如 `{"color": "red"}`
-- 默认会将 "{{" 与 "}}" 之间的所有字符都高亮，可以配置 `minapp-vscode.decorateComplexInterpolation` 为 `false`，这样只有变量（如：`foo`, `foo.prop`, `foo[1]`）会高亮，而表达式（如：`foo + bar`, `foo < 3`）不会高亮，而使用原本的颜色
-
-![示例图片](https://n1image.hjfile.cn/res7/2018/05/07/c6dd2e8613fbb02417029fb3dbd302ce.png)
-
-**为了加快解析速度，颜色高亮使用的是正则表达式匹配，所以可能会出现匹配错误的情况；如果不满意，可以配置 `minapp-vscode.disableDecorate` 来禁用颜色高亮功能**
-
-**已知问题：**
-
-- pug 语言中注释中的变量也会高亮 （pug 是基于缩进的，正则不太好处理）
-
-<a id="snippets"></a>
-
-### 内置 snippets
-
-  - 自带 swiper/icon/button/picker time/picker date/picker region/checkbox-group/radio-group，见[文件](https://github.com/wx-minapp/minapp-vscode/blob/main/src/plugin/res/snippets.ts)
-  - 可以通过配置项 `minapp-vscode.snippets` 来定义你自己的 snippets
-
-  _和官方的 Snippets 的区别时，这里的 Snippets 只需要指定 key 和 body 即可，组件描述自动会根据 key 来获取（另外后期可以让配置和内置的数据结合起来）_
-
-  ![示例图片](https://n1image.hjfile.cn/res7/2018/05/26/4a25927085e96e6bd9f05bf735621a8b.gif)
-
-<a id="emmet"></a>
-
-### 支持 emmet 写法
-
-![示例图片](https://n1image.hjfile.cn/res7/2018/06/22/2f692e4cf499d712d34f593a3e813522.gif)
-
-[emmet cheat sheet](https://docs.emmet.io/cheat-sheet/)
-
-<a id="wxml-formatter"></a>
-
-### wxml 格式
-
-支持`prettyHtml`, `js-beautify` 和`prettier`(部分内容需要采用兼容html的方式书写)
-
-* 默认 `wxml`
 ```jsonc
-"minapp-vscode.wxmlFormatter": "wxml", // 指定格式化工具
+{
+  "minapp-vscode.exclude": {
+    "**/mock/**": true,
+    "src/legacy": true,
+    "*.spec.js": true
+  }
+}
 ```
 
-* [js-beautify](https://github.com/beautify-web/js-beautify#css--html)
+## 补全
+
+标签、属性和文档片段来自微信官方文档，由 [minapp-generator](https://github.com/wx-minapp/minapp-generator) 生成。
+
+- 输入 `<` 补全标签。Pug 从标签名开头就能触发。
+- 空格补全当前标签的属性。已有属性会收窄候选，例如 `picker` 的 `mode` 不同，后面的属性也不同。
+- 有枚举值的属性，在值里面补全。
+- `class` 读取同名样式文件里的类名，包括 `/** */` 文档。`@import` 进来的文件不会展开。全局样式用 `minapp-vscode.globalStyleFiles` 指定，例如 `["src/app.wxss"]`。sass 的缩进语法不支持。
+- 自定义组件来自同名 json 的 `usingComponents`，排在内置标签前面，并带上组件属性说明。npm 包会到 `miniprogram_npm` 和 `node_modules` 里找。
+- 内置 snippet：`swiper`、`icon`、`button`、picker、`checkbox-group`、`radio-group` 等。可用 `minapp-vscode.snippets` 覆盖，只写 key 和 body。
+- 支持 [Emmet](https://docs.emmet.io/cheat-sheet/)。
+
+`usingComponents` 里写相对路径、绝对路径或包名时，都可以补到组件。包名会沿 json 所在目录向上找 `miniprogram_npm` 和 `node_modules`。
+
+## 插值、事件和 wxs
+
+`{{}}` 按一段 JavaScript 表达式索引，而不是整段交给 JS 语言服务。数据来自同名脚本的 `data` 和 `properties`，包括 `{ type, value }` 以及 `data() { return {} }`。
+
+可以索引：
+
+- `orderInfo.orderState`、`list[0].name`、`list[index].name`
+- `wx:for` 的 item 和 index。item 能跳到被遍历的数组；默认的 `index` 没有脚本位置，不跳转
+- 三元、加减和括号。运算符会切开左右两边
+- `<wxs module="util">` 或 `src` 指向的模块。`util.` 补全导出函数，函数名跳到 wxs 定义
+- 函数参数，包括参数本身又是一次 wxs 调用：`util.show(tools.pick(orderInfo.orderState), flag)`
+
+wxs 函数没有返回类型。`util.show(orderInfo).title` 里的 `title` 不会跳，也不会误跳到 data 里的同名字段。
+
+事件属性 `bind`、`catch`、`capture-bind`、`capture-catch`、`mut-bind`，以及 `@`、`v-on:`，按同名脚本里的方法补全和跳转。`bindtap="{{flag ? onTap : onCancel}}"` 这种写法也可以。光标在 `{{}}` 的数据路径上时，仍走数据补全。
+
+点击 wxml 标签名，跳到 json 的 `usingComponents`，再进组件的 wxml。属性名跳到组件的 properties。`wxs` 的 `src` 跳到对应文件。
+
+## 诊断和配置提示
+
+wxml、wxss 里路径无效时会画波浪线。less / scss / css 只有旁边存在同名模板时才检查。
+
+| 情况 | 处理 |
+| --- | --- |
+| `import` / `include` 不是 wxml | 提示文件类型不对 |
+| `wxs` 的 `src` 不是 `.wxs`、`.js`、`.ts` | 提示文件类型不对 |
+| 相对路径或绝对路径找不到文件 | 提示路径无效 |
+| wxss 里的包导入找不到 | 提示。less / scss 的 `@import "weui"` 不报 |
+| 引入的就是小程序根目录上的 `app.wxss` | 提示多余，并提供删除 |
+
+事件名可以补进同名脚本，class / id 可以补进组件样式或 `app` 样式。这些修复在代码操作里，不会在弹出列表时写文件。
+
+`app.json`，以及 `pages`、`page`、`components`、`component` 目录下的 json，带有小程序配置的补全和校验。json 修改尽量保留注释。
+
+## 链接、高亮和格式化
+
+`src` 会链到存在的文件。额外属性名放在 `minapp-vscode.linkAttributeNames`，设成 `[]` 就关闭。图片等相对路径可以用 `minapp-vscode.resolveRoots` 指定查找根，默认包含 `node_modules` 和 `src`。
+
+`{{}}` 高亮默认关闭。`minapp-vscode.disableDecorate` 设为 `false` 才开启，颜色用 `minapp-vscode.decorateType`。`decorateComplexInterpolation` 为 `false` 时只高亮单个变量，表达式保持原色。匹配用的是正则，Pug 注释里的变量也可能被染上。
+
+格式化默认使用内置 wxml 格式化。切换工具后需要重开窗口。`prettyHtml` 和 `prettier` 会读项目里的 Prettier 配置和 `.editorconfig`，它们按 HTML 理解模板，和 wxml 不完全一致。
+
 ```jsonc
-"minapp-vscode.wxmlFormatter": "jsBeautifyHtml", // 指定格式化工具
-// 使用 vscode settings.json 中的 `html.format.[配置字段]` 配置字段, 详见下方 tips.4
-"minapp-vscode.jsBeautifyHtml": "useCodeBuiltInHTML",
-// 使用自定义配置
-"minapp-vscode.jsBeautifyHtml": { // jsBeautify 默认配置
-    "content_unformatted": "text",
+{
+  "minapp-vscode.wxmlFormatter": "wxml",
+  "minapp-vscode.formatMaxLineCharacters": 100,
+  "minapp-vscode.reserveTags": ["wxs"]
+}
+```
+
+`jsBeautifyHtml` 可以写成 `"useCodeBuiltInHTML"`，这时读取 VS Code 的 `html.format.*`。
+
+```jsonc
+{
+  "minapp-vscode.wxmlFormatter": "jsBeautifyHtml",
+  "minapp-vscode.jsBeautifyHtml": {
     "wrap_attributes": "force",
     "indent_size": 2,
-    "wrap_attributes_indent_size": 2,
-    "void_elements": "image,input,video",
-    "indent_scripts": "keep"
+    "void_elements": "image,input,video"
+  }
 }
 ```
 
-* [prettyHtml](https://github.com/Prettyhtml/prettyhtml#prettyhtmldoc-string-options-vfile)
 ```jsonc
-"minapp-vscode.wxmlFormatter": "prettyHtml", // 指定格式化工具
-"minapp-vscode.prettyHtml": { // prettyHtml 默认配置
-  "useTabs": false,
-  "tabWidth": 2,
-  "printWidth": 100,
-  "singleQuote": false,
-  "usePrettier": true,
-  "wrapAttributes": false, // 设置成 true 强制属性换行
-  "sortAttributes": false
+{
+  "minapp-vscode.wxmlFormatter": "prettyHtml",
+  "minapp-vscode.prettyHtml": {
+    "tabWidth": 2,
+    "printWidth": 100,
+    "wrapAttributes": false
+  }
 }
 ```
-* [prettier](https://github.com/prettier/prettier)
+
 ```jsonc
-"minapp-vscode.wxmlFormatter": "prettier", // 指定格式化工具
-"minapp-vscode.prettier": { // prettier 更多参考 https://prettier.io/docs/en/options.html
-  "useTabs": false,
-  "tabWidth": 2,
-  "printWidth": 100,
-  "singleQuote": false
+{
+  "minapp-vscode.wxmlFormatter": "prettier",
+  "minapp-vscode.prettier": {
+    "tabWidth": 2,
+    "printWidth": 100,
+    "singleQuote": false
+  }
 }
 ```
-* tips:
-  1. 针对`prettyHtml` 和 `prettier` 方式，会自动读取项目下的配置文件，[Prettier configuration file](https://prettier.io/docs/en/configuration.html) `.editorconfig`
-  2. 切换格式化工具需重启 VSCode
-  3. 针对 `prettyHtml` ，和 `prettier` 采用 HTML5 的语法和 wxml 不完全一致，写法要注意兼容
-  4. 针对 `jsBeautifyHtml` , 当值为 `"useCodeBuiltInHTML"`时, 配置信息将从 vscode 配置中的 `html.format.*` 配置字段[doc](https://code.visualstudio.com/docs/languages/html#_formatting) 读取, 转换为 [js-beautify](https://github.com/beautify-web/js-beautify#css--html) 的配置
 
-### 常见问题
+`minapp-vscode.disableFormat` 为 `true` 时关闭本插件的格式化。
 
-#### 安装插件后没有出现自动补全
+## Vue 与 Pug
 
-1. 确保安装后有重启过 VSCode
-2. 确保当前文件的格式是 wxml 或 wxml-pug 或 vue (不能看文件后缀名，因为可能在配置文件中把它们关联的其它文件格式；需要看 vscode 右下角显示的文件类型)
+`<template>` 上：
 
-#### 在非小程序项目，pug 文件不想要小程序的自动补全
+- `lang` 取 `wxml` 或 `pug`。框架不允许 `lang` 时可以改用 `xlang`，这时 Vue 自己的补全也会出现。
+- `minapp` 取 `native`、`wepy`、`mpx`、`mpvue`，默认 `mpvue`。
 
-minapp 插件会自动将 .pug 文件关联到 `wxml-pug` 文件类型。所以你只需要在具体的项目中配置一下文件关联就行了。
+```html
+<template lang="wxml" minapp="native"></template>
+<template lang="pug" minapp="mpvue"></template>
+```
 
-* 非小程序项目中，将 .pug 后缀的文件关联到 `pug` 文件类型
-* 小程序项目中，将 .pug 后缀的文件关联到 `wxml-pug` 文件类型
+非小程序项目如果被关联成了 `wxml-pug`，在该工作区把 `.pug` 关联回 `pug` 即可。
 
-### 发布
+## 配置一览
 
-把 `package.json` 的 `version` 和 `CHANGELOG.md` 顶部版本对齐后，推送同名 tag，例如 `v2.4.15`。GitHub Actions 会做类型检查、打包 vsix，并用当前版本的更新说明创建 GitHub Release。也可以在 Actions 页面手动运行 Deploy。tag 和 `version` 不一致时发布会失败。
+| 配置 | 默认 | 作用 |
+| --- | --- | --- |
+| `disableCustomComponentAutocomponent` | `false` | 关闭自定义组件补全 |
+| `showSuggestionOnEnter` | `false` | 回车也触发补全，改完要重开窗口 |
+| `wxmlQuoteStyle` | `"` | 补全生成的引号 |
+| `pugQuoteStyle` | `'` | Pug 补全生成的引号 |
+| `documentSelector` | `["wxml"]` | 额外启用本插件的语言 id |
+| `styleExtensions` | wxss、css、less、scss、sass、styl | class 补全要查找的样式后缀 |
+| `globalStyleFiles` | 空 | 额外参与 class 补全的样式文件 |
+| `selfCloseTags` | icon、input、image 等 | 补全时生成自闭合标签 |
+| `snippets` | 内置一组 | 自定义 snippet，同名 key 覆盖内置 |
+| `disableAutoConfig` | `false` | 启动时会写入文件关联；成功后插件会把它设为 `true` |
+| `sass` | 空 | 解析 scss / sass，供 class 补全使用 |
+
+## 没有补全时
+
+看编辑器右下角的语言，不要只看后缀。需要是 `wxml`、`wxml-pug` 或带了小程序 template 的 `vue`。安装或升级后重开一次窗口。
+
+## 开发与发布
+
+```bash
+npm install
+npm run watch
+npm run test-compile
+npm run build:vsix
+```
+
+把 `package.json` 的 `version` 和 `CHANGELOG.md` 顶部版本对齐，推送到 `main`。版本号相对上一次提交有变化时，GitHub Actions 会自动打 `v` 前缀 tag（例如 `v2.4.16`），做类型检查、打包 vsix，并用这段更新说明创建 GitHub Release。也可以在 Actions 里手动跑 Deploy。手动推送的 tag 若和 `version` 不一致，发布失败；这个版本已经在别的提交上打过 tag 时也会失败。

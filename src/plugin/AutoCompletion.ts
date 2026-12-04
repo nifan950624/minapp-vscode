@@ -114,7 +114,7 @@ export default abstract class AutoCompletion {
     item.documentation = new MarkdownString(tagAttr.markdown)
     item.sortText = sortText
 
-    if (a.name === 'class') item.command = autoSuggestCommand()
+    if (a.name === 'class' || isEventHandlerAttr(a.name)) item.command = autoSuggestCommand()
 
     return item
   }
@@ -298,10 +298,14 @@ export default abstract class AutoCompletion {
 
     const res = await autocompleteSpecialTagAttr(prefix, tag.name, tag.attrs, lc, this.getCustomOptions(doc))
     const kind = isEventPrefix ? CompletionItemKind.Event : CompletionItemKind.Field
-    return [
+    const items = [
       ...res.customs.map(c => this.renderTagAttr(c, 'a', kind)),
       ...res.natives.map(c => this.renderTagAttr(c, 'b', kind)),
     ]
+    if (isEventPrefix) {
+      for (const item of items) item.command = autoSuggestCommand()
+    }
+    return items
   }
 
   // 样式名自动补全
@@ -419,6 +423,10 @@ export default abstract class AutoCompletion {
  */
 function getMethodKind(text: string) {
   return /^\s*[\w_$][\w_$\d]*\s*:/.test(text) ? CompletionItemKind.Property : CompletionItemKind.Method
+}
+
+function isEventHandlerAttr(name: string): boolean {
+  return /^(?:capture-bind|capture-catch|mut-bind|bind|catch)(?::|[A-Za-z]|$)/.test(name) || name.startsWith('@') || name.startsWith('v-on:')
 }
 
 function autoSuggestCommand() {

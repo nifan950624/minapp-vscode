@@ -2,7 +2,7 @@
   "name": "minapp-vscode",
   "displayName": "WXML - Language Service",
   "description": "WXML Language Support",
-  "version": "2.4.15",
+  "version": "2.4.16",
   "publisher": "nifan950624",
   "extensionKind": [
     "workspace"
@@ -58,7 +58,10 @@
     "onLanguage:wxml-pug",
     "onLanguage:wxml",
     "onLanguage:vue",
-    "onCommand:minapp-vscode.findReferences"
+    "onCommand:minapp-vscode.findReferences",
+    "onCommand:minapp-vscode.createMiniprogramPage",
+    "onCommand:minapp-vscode.extractComponent",
+    "onCommand:minapp-vscode.renameGroup"
   ],
   "main": "./dist/extension",
   "contributes": {
@@ -326,36 +329,97 @@
         }
       }
     },
+    "submenus": [
+      {
+        "id": "minapp-vscode.explorerContext",
+        "label": "WXML"
+      },
+      {
+        "id": "minapp-vscode.editorTitleContext",
+        "label": "WXML"
+      },
+      {
+        "id": "minapp-vscode.editorContext",
+        "label": "WXML"
+      }
+    ],
     "menus": {
       "explorer/context": [
         {
-          "command": "minapp-vscode.createMiniprogramComponent",
+          "submenu": "minapp-vscode.explorerContext",
           "group": "navigation@10",
-          "when": "minapp-vscode:init && resourceExtname == '' && activeViewlet == 'workbench.view.explorer'"
+          "when": "minapp-vscode:init"
+        }
+      ],
+      "minapp-vscode.explorerContext": [
+        {
+          "command": "minapp-vscode.createMiniprogramComponent",
+          "group": "1_create@1"
+        },
+        {
+          "command": "minapp-vscode.createMiniprogramPage",
+          "group": "1_create@2"
         },
         {
           "command": "minapp-vscode.findReferences",
-          "group": "4_search",
-          "when": "minapp-vscode:init"
+          "group": "2_nav@1"
+        },
+        {
+          "command": "minapp-vscode.renameGroup",
+          "group": "3_modify@1"
         }
       ],
       "editor/title/context": [
         {
+          "submenu": "minapp-vscode.editorTitleContext",
+          "group": "navigation",
+          "when": "minapp-vscode:init"
+        }
+      ],
+      "minapp-vscode.editorTitleContext": [
+        {
           "command": "minapp-vscode.findReferences",
-          "when": "minapp-vscode:init",
-          "group": "4_search"
+          "group": "1_nav@1"
+        }
+      ],
+      "editor/context": [
+        {
+          "submenu": "minapp-vscode.editorContext",
+          "group": "navigation",
+          "when": "minapp-vscode:init && editorLangId == wxml"
+        }
+      ],
+      "minapp-vscode.editorContext": [
+        {
+          "command": "minapp-vscode.extractComponent",
+          "group": "1_modify@1"
         }
       ]
     },
     "commands": [
       {
         "command": "minapp-vscode.createMiniprogramComponent",
-        "title": "New Miniprogram Component",
+        "title": "创建小程序组件",
+        "category": "minapp-vscode"
+      },
+      {
+        "command": "minapp-vscode.createMiniprogramPage",
+        "title": "创建小程序页面",
         "category": "minapp-vscode"
       },
       {
         "command": "minapp-vscode.findReferences",
         "title": "查找用法",
+        "category": "minapp-vscode"
+      },
+      {
+        "command": "minapp-vscode.extractComponent",
+        "title": "提取为自定义组件",
+        "category": "minapp-vscode"
+      },
+      {
+        "command": "minapp-vscode.renameGroup",
+        "title": "重命名小程序组件或页面",
         "category": "minapp-vscode"
       }
     ],
@@ -395,6 +459,21 @@
           "text.html": "html",
           "source.js": "js"
         }
+      }
+    ],
+    "jsonValidation": [
+      {
+        "fileMatch": ["app.json", "**/app.json"],
+        "url": "./schemas/app.json"
+      },
+      {
+        "fileMatch": [
+          "**/pages/**/*.json",
+          "**/page/**/*.json",
+          "**/components/**/*.json",
+          "**/component/**/*.json"
+        ],
+        "url": "./schemas/page.json"
       }
     ]
   },

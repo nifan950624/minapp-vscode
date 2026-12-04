@@ -3,12 +3,43 @@ import { DefinitionProvider, TextDocument, Position, CancellationToken, Location
 import { getTagAtPosition } from './getTagAtPosition'
 import { getClass } from './lib/StyleFile'
 import { getProp } from './lib/ScriptFile'
-import { closingTagName, findTagJsonSpan } from './componentNavigation'
+import { closingTagName, findTagJsonSpan, SourceSpan } from './componentNavigation'
 import { createNavigationFs, toLocation, toLocationLink, workspaceRoots } from './lib/navigationFs'
 import { findComponentProp } from './componentProp'
 import { findWxsDefinition, wxsSrcValueRange } from './wxsNavigation'
+import { bindingMethodAt, expressionFieldAt } from './wxmlExpression'
+import { scriptFile } from './groupFiles'
+import * as path from 'path'
 
 const reserveWords = ['true', 'false']
+
+function bindingMethodLocation(document: TextDocument, offset: number): Location[] | undefined {
+  const disk = createNavigationFs()
+  const scriptPath = scriptFile(document.fileName, disk)
+  if (!scriptPath) return undefined
+  const script = disk.readFile(scriptPath) || ''
+  const hit = bindingMethodAt(document.getText(), offset, script)
+  return hit ? [toLocation(scriptSpan(scriptPath, script, hit.start, hit.end))] : undefined
+}
+
+function dataExpressionLocation(document: TextDocument, offset: number): Location[] | null | undefined {
+  const disk = createNavigationFs()
+  const scriptPath = scriptFile(document.fileName, disk)
+  const script = scriptPath ? disk.readFile(scriptPath) || '' : ''
+  const hit = expressionFieldAt(document.getText(), offset, script)
+  if (!hit || !scriptPath) return hit ? null : hit
+  return [toLocation(scriptSpan(scriptPath, script, hit.start, hit.end))]
+}
+
+function scriptSpan(file: string, content: string, start: number, end: number): SourceSpan {
+  const position = (offset: number) => {
+    const lines = content.slice(0, Math.max(0, offset)).split(/\r?\n/)
+    return { line: lines.length - 1, character: lines[lines.length - 1].length }
+  }
+  const from = position(start)
+  const to = position(end)
+  return { file: path.normalize(file), line: from.line, character: from.character, endLine: to.line, endCharacter: to.character }
+}
 
 export class PropDefinitionProvider implements DefinitionProvider {
   constructor(public config: Config) {}
@@ -29,6 +60,11 @@ export class PropDefinitionProvider implements DefinitionProvider {
       return [toLocation(wxs)]
     }
     if (wxs === null) return []
+    const method = bindingMethodLocation(document, offset)
+    if (method) return method
+    const dataField = dataExpressionLocation(document, offset)
+    if (dataField) return dataField
+    if (dataField === null) return []
 
     const tag = getTagAtPosition(document, position)
     const locs: Location[] = []
@@ -47,10 +83,10 @@ export class PropDefinitionProvider implements DefinitionProvider {
 
       if (attrName.endsWith('class')) {
         return this.searchStyle(posWord, document, position)
+      } else if (/^(mut-bind|capture-catch|capture-bind|bind|catch)/.test(attrName) || attrName.startsWith('@') || attrName.startsWith('v-on:') || /\.(user|stop|default)$/.test(attrName)) {
+        return this.searchScript('method', posWord, document)
       } else if (attrName.endsWith('.sync') || (rawAttrValue.startsWith('{{') && rawAttrValue.endsWith('}}'))) {
         return this.searchScript('prop', posWord, document)
-      } else if (/^(mut-bind|capture-catch|capture-bind|bind|catch)/.test(attrName) || /\.(user|stop|default)$/.test(attrName)) {
-        return this.searchScript('method', posWord, document)
       } else if (document.getWordRangeAtPosition(position, /\{\{[\s\w]+\}\}/)) {
         /**
          * fix case like:

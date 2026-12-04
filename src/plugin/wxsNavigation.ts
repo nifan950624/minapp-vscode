@@ -35,6 +35,7 @@ export interface WxsTagInfo {
   srcNameEnd?: number
   srcStart?: number
   srcEnd?: number
+  inline?: string
   start: number
   end: number
 }
@@ -47,6 +48,7 @@ export function listWxsTags(content: string): WxsTagInfo[] {
     srcNameEnd: tag.srcNameEnd,
     srcStart: tag.srcStart,
     srcEnd: tag.srcEnd,
+    inline: tag.inline,
     start: tag.start,
     end: tag.end,
   }))
@@ -121,7 +123,10 @@ export function findWxsDefinition(
 function resolveWxs(spec: string, fromFile: string, configuredRoots: string[], fsLike: FsLike, limitRoots: string[]): string | undefined {
   if (!spec || spec.includes('{{')) return undefined
   const roots = navigationRoots(fromFile, configuredRoots, fsLike, limitRoots)
-  return filesForSpecifier(spec, fromFile, roots, fsLike, false).find(file => file.toLowerCase().endsWith('.wxs'))
+  return filesForSpecifier(spec, fromFile, roots, fsLike, false).find(file => {
+    const ext = path.extname(file).toLowerCase()
+    return ext === '.wxs'
+  })
 }
 
 function fileStart(file: string): SourceSpan {

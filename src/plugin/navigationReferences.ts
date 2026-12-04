@@ -39,7 +39,7 @@ import {
  * declaration 为定义处（注册键、properties 键、函数名、目标文件开头）。
  */
 
-const MARKUP_EXTS = ['.wxml', '.qml', '.vue', '.wpy']
+const MARKUP_EXTS = ['.wxml', '.vue', '.wpy']
 const SCRIPT_EXTS = ['.ts', '.js']
 
 export interface ReferenceSpan extends SourceSpan {
@@ -318,7 +318,10 @@ function resolveWxs(ctx: Context, spec: string, fromFile: string): string | unde
   return cached(ctx.wxsCache, key, () => {
     if (!spec || spec.includes('{{')) return undefined
     const roots = navigationRoots(fromFile, ctx.configuredRoots, ctx.fs, ctx.limitRoots)
-    const file = filesForSpecifier(spec, fromFile, roots, ctx.fs, false).find(item => item.toLowerCase().endsWith('.wxs'))
+    const file = filesForSpecifier(spec, fromFile, roots, ctx.fs, false).find(item => {
+      const ext = path.extname(item).toLowerCase()
+      return ext === '.wxs'
+    })
     return file ? path.normalize(file) : undefined
   })
 }
@@ -348,7 +351,7 @@ function sibling(file: string, exts: string[], fsLike: FsLike): string | undefin
 
 function pickMarkup(spec: string, files: string[]): string | undefined {
   const base = spec.replace(/\\/g, '/').replace(/\/+$/, '').split('/').pop() || ''
-  const stem = base.replace(/\.(wxml|qml|vue|wpy|js|ts|json|wxss)$/i, '')
+  const stem = base.replace(/\.(wxml|vue|wpy|js|ts|json|wxss)$/i, '')
   for (const ext of MARKUP_EXTS) {
     const wanted = (stem + ext).toLowerCase()
     const exact = files.find(file => path.basename(file).toLowerCase() === wanted)

@@ -1,3 +1,17 @@
+2.4.16 / unreleased
+==================
+* 功能: 资源管理器、编辑器和编辑器标签上的小程序命令收进「WXML」菜单
+* 功能: 新建组件时写入 Component 模板。新建页面可选 Page 或 Component 写法，并把路径注册到 `app.json` 的 `pages`
+* 功能: 选中 wxml 后可提取为自定义组件，用组件标签替换选区，并在当前 json 中注册
+* 功能: 重命名组件或页面时同时改同组文件，并更新 json、wxml 和样式里的路径。`index.*` 会连同所在文件夹一起改
+* 功能: 组件标签、属性名和 wxs 可以跳到定义，整段路径一起高亮。Shift+F12 查找这些符号的用法
+* 功能: `{{}}` 按同名脚本的 data、properties 和 wxs 模块补全并跳转。事件绑定按脚本里的方法补全和跳转
+* 功能: wxml 和 wxss 会标出无效的 import、include、wxs 和样式路径。重复引入 app 样式可以删除
+* 功能: 事件处理函数可以补进同名脚本，class 和 id 可以补进组件样式或全局样式
+* 功能: `app.json`，以及 pages、page、components、component 目录下的 json，带有小程序配置补全和校验
+* 功能: `usingComponents` 里的包名会到 `miniprogram_npm` 和 `node_modules` 中解析
+* 构建: 推送到 main 且 `package.json` 版本号变化时，自动打 vX.Y.Z tag，打包 vsix 并创建 GitHub Release
+
 2.4.15 / 2026-12-03
 ==================
 * 功能: 资源管理器中右键文件或目录，查找小程序用法并在 References 视图中展示

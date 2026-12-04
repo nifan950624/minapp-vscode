@@ -58,7 +58,7 @@ async function parseComponentFile(
     ? [path.dirname(refFile)] // 只使用相对目录
     : filepath.startsWith('/')
     ? resolves // 只使用绝对目录
-    : [path.dirname(refFile), ...resolves] // 使用相对和绝对目录
+    : [path.dirname(refFile), ...resolves, ...packageRoots(refFile)] // 相对、绝对，以及 npm / miniprogram_npm
 
   let found: string | undefined
   await series(localResolves, async root => {
@@ -104,6 +104,19 @@ async function parseComponentFile(
     return { path: found } as any;
   }
   return {} as any
+}
+
+function packageRoots(refFile: string): string[] {
+  const roots: string[] = []
+  let dir = path.dirname(refFile)
+  for (let i = 0; i < 12; i++) {
+    roots.push(path.join(dir, 'miniprogram_npm'))
+    roots.push(path.join(dir, 'node_modules'))
+    const parent = path.dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  return roots
 }
 
 function getCachedJsonFile(filename: string) {

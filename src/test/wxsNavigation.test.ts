@@ -129,6 +129,20 @@ describe('wxs navigation', () => {
     assert.strictEqual(locate(at('missing.wxs')), undefined)
   })
 
+  it('jumps to a wxs call used as an argument', () => {
+    const content = [
+      '<wxs module="util" src="./util.wxs"/>',
+      '<wxs module="abs" src="/utils/util.wxs"/>',
+      '<view>{{util.showCouponSell(abs.showCouponSell(orderInfo.name))}}</view>',
+      '',
+    ].join('\n')
+    const offset = content.lastIndexOf('showCouponSell')
+    const span = findWxsDefinition(page, content, offset, [root], disk, [root])
+    assert.ok(span)
+    assert.strictEqual(span && span.file, path.normalize(absolute))
+    assert.strictEqual(spanText(span as SourceSpan, disk), 'showCouponSell')
+  })
+
   it('a known module with no such member is claimed', () => {
     const content = fs.readFileSync(page, 'utf8').replace('orderInfo.orderState', 'util.missing')
     const offset = content.indexOf('util.missing') + 5
