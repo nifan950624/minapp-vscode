@@ -4,8 +4,8 @@
 
 [![CI](https://github.com/nifan950624/minapp-vscode/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nifan950624/minapp-vscode/actions/workflows/ci.yml)
 [![Deploy](https://github.com/nifan950624/minapp-vscode/actions/workflows/deploy.yml/badge.svg)](https://github.com/nifan950624/minapp-vscode/actions/workflows/deploy.yml)
-[![Visual Studio Marketplace](https://img.shields.io/visual-studio-marketplace/v/nifan950624.minapp-vscode?color=brightgreen&label=Marketplace)](https://marketplace.visualstudio.com/items?itemName=nifan950624.minapp-vscode)
-![Marketplace Installs](https://img.shields.io/visual-studio-marketplace/i/nifan950624.minapp-vscode)
+[![Visual Studio Marketplace](https://img.shields.io/visual-studio-marketplace/v/nifan950624.wechat-minapp-vscode-plugin?color=brightgreen&label=Marketplace)](https://marketplace.visualstudio.com/items?itemName=nifan950624.wechat-minapp-vscode-plugin)
+![Marketplace Installs](https://img.shields.io/visual-studio-marketplace/i/nifan950624.wechat-minapp-vscode-plugin)
 
 本仓库是 [wx-minapp/minapp-vscode](https://github.com/wx-minapp/minapp-vscode) 的 fork。上游由 [Mora](https://github.com/qiu8310) 创建，后由 [iChenLei](https://github.com/iChenLei) 维护。这个 fork 由 [nifan950624](https://github.com/nifan950624) 继续维护，问题请提到 [本仓库的 Issues](https://github.com/nifan950624/minapp-vscode/issues)。许可证仍是 MIT。
 
@@ -224,4 +224,6 @@ npm run test-compile
 npm run build:vsix
 ```
 
-把 `package.json` 的 `version` 和 `CHANGELOG.md` 顶部版本对齐，推送到 `main`。版本号相对上一次提交有变化时，GitHub Actions 会自动打 `v` 前缀 tag（例如 `v2.4.16`），做类型检查、打包 vsix，并用这段更新说明创建 GitHub Release。也可以在 Actions 里手动跑 Deploy。手动推送的 tag 若和 `version` 不一致，发布失败；这个版本已经在别的提交上打过 tag 时也会失败。
+把 `package.json` 的 `version` 和 `CHANGELOG.md` 顶部版本对齐，推送到 `main`。版本号相对上一次提交有变化时，GitHub Actions 会自动打 `v` 前缀 tag（例如 `v2.4.16`），做类型检查、打包 vsix，创建 GitHub Release，并发布到 VS Code Marketplace。也可以在 Actions 里手动跑 Deploy。手动推送的 tag 若和 `version` 不一致，发布失败；这个版本已经在别的提交上打过 tag 时也会失败。
+
+Marketplace 发布使用仓库 Secret `VSCE_PAT`。在 Azure DevOps 创建 Personal Access Token，范围选 Marketplace 的 Manage，然后加到这个 GitHub 仓库的 Actions secrets。发布者账号是 `nifan950624`，扩展 ID 是 `nifan950624.wechat-minapp-vscode-plugin`。

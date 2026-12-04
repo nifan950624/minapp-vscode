@@ -3,7 +3,7 @@ name: "Feature Request"
 about: New Feature Request Issue
 title: "[Feature]: "
 labels: 'feature%20request'
-assignees: 'iChenLei'
+assignees: 'nifan950624'
 ---
 
 **功能描述:**

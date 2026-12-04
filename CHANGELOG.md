@@ -10,7 +10,8 @@
 * 功能: 事件处理函数可以补进同名脚本，class 和 id 可以补进组件样式或全局样式
 * 功能: `app.json`，以及 pages、page、components、component 目录下的 json，带有小程序配置补全和校验
 * 功能: `usingComponents` 里的包名会到 `miniprogram_npm` 和 `node_modules` 中解析
-* 构建: 推送到 main 且 `package.json` 版本号变化时，自动打 vX.Y.Z tag，打包 vsix 并创建 GitHub Release
+* 构建: 扩展 ID 改为 `wechat-minapp-vscode-plugin`，显示名为 WeChat Minapp WXML。仓库、作者和 Issue 指向本仓库
+* 构建: 推送到 main 且 `package.json` 版本号变化时，自动打 vX.Y.Z tag，打包 vsix，创建 GitHub Release，并发布到 VS Code Marketplace
 
 2.4.15 / 2026-12-03
 ==================

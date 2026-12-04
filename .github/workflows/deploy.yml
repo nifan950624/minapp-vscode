@@ -120,3 +120,8 @@ jobs:
           files: "*.vsix"
           body_path: release-notes.md
           fail_on_unmatched_files: true
+
+      - name: Publish to VS Code Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: npx @vscode/vsce publish --packagePath "./wechat-minapp-vscode-plugin-${{ needs.prepare.outputs.version }}.vsix"

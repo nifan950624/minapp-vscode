@@ -1,14 +1,15 @@
 {
-  "name": "minapp-vscode",
-  "displayName": "WXML - Language Service",
-  "description": "WXML Language Support",
+  "name": "wechat-minapp-vscode-plugin",
+  "displayName": "WeChat Minapp WXML",
+  "description": "WXML language service for WeChat mini programs: completion, navigation, formatting, and component tools.",
   "version": "2.4.16",
   "publisher": "nifan950624",
+  "qna": "marketplace",
   "extensionKind": [
     "workspace"
   ],
   "scripts": {
-    "build:vsix": "npx vsce package",
+    "build:vsix": "npx @vscode/vsce package",
     "vscode:prepublish": "npm run clear && webpack --mode production",
     "webpack": "webpack --mode development",
     "webpack-dev": "webpack --mode development --watch",
@@ -25,32 +26,30 @@
     "wxss",
     "wxs",
     "wechat",
-    "wexin"
+    "weixin",
+    "vscode"
   ],
   "license": "MIT",
-  "sponsor": {
-    "url": "https://www.paypal.com/paypalme/iChenLei"
+  "author": {
+    "name": "nifan950624",
+    "url": "https://github.com/nifan950624"
   },
-  "author": "Mora <qiuzhongleiabc@126.com> (https://github.com/qiu8310)",
-  "maintainers": [
-    {
-      "name": "Lei Chen",
-      "email": "chenleicoder@foxmail.com",
-      "url": "https://github.com/iChenLei"
-    }
-  ],
-  "bugs": "https://github.com/nifan950624/wechat_miniprogram_plugin/issues",
-  "homepage": "https://github.com/nifan950624/wechat_miniprogram_plugin",
+  "bugs": {
+    "url": "https://github.com/nifan950624/minapp-vscode/issues"
+  },
+  "homepage": "https://github.com/nifan950624/minapp-vscode#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nifan950624/wechat_miniprogram_plugin"
+    "url": "https://github.com/nifan950624/minapp-vscode.git"
   },
   "engines": {
     "vscode": "^1.59.1"
   },
   "icon": "res/icon.png",
   "categories": [
-    "Programming Languages"
+    "Programming Languages",
+    "Formatters",
+    "Snippets"
   ],
   "activationEvents": [
     "workspaceContains:**/project.config.json",
