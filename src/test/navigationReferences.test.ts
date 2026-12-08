@@ -29,6 +29,9 @@ describe('navigation references', () => {
   const pageBWxml = path.join(mini, 'pages/b/index.wxml')
   const pageBJson = path.join(mini, 'pages/b/index.json')
   const pageCWxml = path.join(mini, 'pages/c/index.wxml')
+  const pageDWxml = path.join(mini, 'pages/d/index.wxml')
+  const pageDTs = path.join(mini, 'pages/d/index.ts')
+  const pageEWxml = path.join(mini, 'pages/e/index.wxml')
 
   before(() => {
     write(path.join(root, 'project.config.json'), '{ "miniprogramRoot": "mini/" }\n')
@@ -70,6 +73,16 @@ function showLocal(n) { return n }
 <view>{{local.showLocal(1)}}</view>
 <text>{{local.showLocal(2)}}</text>
 `)
+    write(pageDTs, `Page({
+      data: { flag: true, onTap: 1 },
+      async onTap(): Promise<void> {},
+      onCancel() {},
+    })\n`)
+    write(pageDWxml, `<view bindtap="onTap" catch:tap="{{flag ? onTap : onCancel}}" data-id="{{onTap}}"></view>
+<view bindtap="onCancel"></view>
+<!-- <view bindtap="onTap"></view> -->
+`)
+    write(pageEWxml, '<view bindtap="onTap"></view>\n')
     disk = createNodeFs()
   })
 
@@ -161,6 +174,23 @@ function showLocal(n) { return n }
     ]
     assert.deepStrictEqual(brief(refsAt(pageAWxml, 'util.showCouponSell', 6)), expected)
     assert.deepStrictEqual(brief(refsAt(couponWxs, 'showCouponSell', 1)), expected)
+  })
+
+  it('finds event handler bindings from the method and from wxml', () => {
+    const expected = [
+      'D pages/d/index.ts "onTap"',
+      'U pages/d/index.wxml "onTap"',
+      'U pages/d/index.wxml "onTap"',
+    ]
+    assert.deepStrictEqual(brief(refsAt(pageDTs, 'async onTap', 'async '.length)), expected)
+    assert.deepStrictEqual(brief(refsAt(pageDWxml, 'bindtap="onTap"', 'bindtap="'.length)), expected)
+    assert.deepStrictEqual(brief(refsAt(pageDWxml, 'onCancel', 1)), [
+      'D pages/d/index.ts "onCancel"',
+      'U pages/d/index.wxml "onCancel"',
+      'U pages/d/index.wxml "onCancel"',
+    ])
+    assert.deepStrictEqual(refsAt(pageDTs, 'onTap: 1', 1), [])
+    assert.deepStrictEqual(refsAt(pageEWxml, 'bindtap="onTap"', 'bindtap="'.length), [])
   })
 
   it('finds inline wxs members in the same page', () => {

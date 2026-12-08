@@ -176,5 +176,48 @@ describe('wxml expression index', () => {
     const bound = '<view bindtap="{{util.show(orderInfo.)}}"></view>'
     assert.strictEqual(completeBindingExpression(bound, at(bound, 'orderInfo.'), script), undefined)
     assert.ok((completeWxmlExpression(bound, at(bound, 'orderInfo.'), script, [util]) || []).some(item => item.label === 'orderState'))
+
+    const missing = '<view>{{util.show(notInData)}}</view>'
+    assert.strictEqual(expressionFieldAt(missing, missing.indexOf('notInData'), script), undefined)
+    const known = '<view>{{util.show(flag)}}</view>'
+    const flagHit = expressionFieldAt(known, known.indexOf('flag'), script)
+    assert.strictEqual(script.slice(flagHit ? flagHit.start : 0, flagHit ? flagHit.end : 0), 'flag')
+  })
+
+  it('reads flat page handlers, including async methods and return types', () => {
+    const source = [
+      'const initData = () => ({ extra: 1 })',
+      'Page<IData, ICustom>({',
+      '  data: {',
+      '    flag: true,',
+      '    ...initData(),',
+      '  },',
+      '  isReady: false,',
+      '  async onLoad(options): Promise<void> {},',
+      '  onTap(e: Event): void {},',
+      '  handleTap({ detail }) {},',
+      '  onShow() {}',
+      '})',
+      '',
+    ].join('\n')
+    assert.deepStrictEqual(scriptMethods(source).map(method => method.name), ['onLoad', 'onTap', 'handleTap', 'onShow'])
+    assert.ok(scriptDataFields(source).some(field => field.name === 'flag'))
+    const wxml = '<view bindtap="onTap" bind:tap="handleTap"></view>'
+    const hits = completeBindingExpression(wxml, wxml.indexOf('bindtap="') + 'bindtap="'.length, source) || []
+    assert.ok(hits.some(item => item.label === 'onTap'))
+    assert.ok(hits.some(item => item.label === 'onShow'))
+    const jump = bindingMethodAt(wxml, wxml.indexOf('handleTap'), source)
+    assert.strictEqual(source.slice(jump ? jump.start : 0, jump ? jump.end : 0), 'handleTap')
+    const wrapped = [
+      'Component({',
+      '  methods: {',
+      '    onTap() {},',
+      '    async init(): Promise<void> {},',
+      '    handleTap() {}',
+      '  }',
+      '})',
+      '',
+    ].join('\n')
+    assert.deepStrictEqual(scriptMethods(wrapped).map(method => method.name), ['onTap', 'init', 'handleTap'])
   })
 })

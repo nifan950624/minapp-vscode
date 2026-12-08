@@ -107,6 +107,121 @@ export function attrsOf(content: string, from: number, to: number): { name: stri
   return found
 }
 
+export function eventValueRange(content: string, offset: number): { start: number; end: number } | undefined {
+  return eventValues(content).find(value => offset >= value.start && offset < value.end)
+}
+
+export function eventHandlerAt(content: string, offset: number): { name: string; start: number; end: number } | undefined {
+  const value = eventValueRange(content, offset)
+  if (!value) return undefined
+  return identAround(content, value.start, value.end, offset)
+}
+
+export function eventHandlerSpans(content: string, name: string): { start: number; end: number }[] {
+  const found: { start: number; end: number }[] = []
+  for (const value of eventValues(content)) pushIdents(content, value.start, value.end, name, found)
+  return found
+}
+
+function eventValues(content: string): { start: number; end: number }[] {
+  const values: { start: number; end: number }[] = []
+  for (const tag of openTags(content)) {
+    let index = tag.nameEnd
+    while (index < tag.tagEnd) {
+      while (index < tag.tagEnd && /\s/.test(content[index])) index++
+      if (index >= tag.tagEnd || content[index] === '>' || content[index] === '/') break
+      const nameStart = index
+      while (index < tag.tagEnd && /[^\s=/>]/.test(content[index])) index++
+      const attrName = content.slice(nameStart, index)
+      while (index < tag.tagEnd && /\s/.test(content[index])) index++
+      if (content[index] !== '=') continue
+      index++
+      while (index < tag.tagEnd && /\s/.test(content[index])) index++
+      const quote = content[index]
+      if (quote !== '"' && quote !== "'") continue
+      const start = index + 1
+      let end = start
+      while (end < tag.tagEnd && content[end] !== quote) end++
+      if (isEventAttr(attrName)) values.push({ start, end })
+      index = end + 1
+    }
+  }
+  return values
+}
+
+function pushIdents(content: string, start: number, end: number, name: string, found: { start: number; end: number }[]): void {
+  let index = start
+  let quote = ''
+  while (index < end) {
+    const ch = content[index]
+    if (quote) {
+      if (ch === '\\') {
+        index += 2
+        continue
+      }
+      if (ch === quote) quote = ''
+      index++
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch
+      index++
+      continue
+    }
+    if (isIdentStart(ch)) {
+      const stop = identEnd(content, index, end)
+      if (content.slice(index, stop) === name) found.push({ start: index, end: stop })
+      index = stop
+      continue
+    }
+    index++
+  }
+}
+
+function identAround(content: string, start: number, end: number, offset: number): { name: string; start: number; end: number } | undefined {
+  let index = start
+  let quote = ''
+  while (index < end) {
+    const ch = content[index]
+    if (quote) {
+      if (ch === '\\') {
+        index += 2
+        continue
+      }
+      if (ch === quote) quote = ''
+      index++
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch
+      index++
+      continue
+    }
+    if (isIdentStart(ch)) {
+      const stop = identEnd(content, index, end)
+      if (offset >= index && offset < stop) return { name: content.slice(index, stop), start: index, end: stop }
+      index = stop
+      continue
+    }
+    index++
+  }
+  return undefined
+}
+
+function identEnd(content: string, start: number, end: number): number {
+  let index = start + 1
+  while (index < end && /[\w$]/.test(content[index])) index++
+  return index
+}
+
+function isIdentStart(ch: string | undefined): boolean {
+  return Boolean(ch && /[$A-Za-z_]/.test(ch))
+}
+
+function isEventAttr(name: string): boolean {
+  return /^(?:capture-bind|capture-catch|mut-bind|bind|catch)(?::|[A-Za-z]|$)/.test(name) || name.startsWith('@') || name.startsWith('v-on:')
+}
+
 export function callSpans(content: string, moduleName: string, member: string, blocked: [number, number][]): { start: number; end: number }[] {
   const masked = maskHtmlComments(content)
   const pattern = new RegExp(`\\b${escapeReg(moduleName)}\\s*\\.\\s*${escapeReg(member)}\\b`, 'g')

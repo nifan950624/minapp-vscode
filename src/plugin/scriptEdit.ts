@@ -259,6 +259,14 @@ function findApi(source: string): { kind: 'Component' | 'Page'; open: number } |
     const kind = wordAt(source, index)
     if (kind) {
       let cursor = skipSpace(source, index + kind.length)
+      if (source[cursor] === '<') {
+        const typeEnd = skipTypeArgs(source, cursor)
+        if (typeEnd < 0) {
+          index++
+          continue
+        }
+        cursor = skipSpace(source, typeEnd + 1)
+      }
       if (source[cursor] === '(') {
         cursor = skipSpace(source, cursor + 1)
         if (source[cursor] === '{') return { kind, open: cursor }
@@ -304,7 +312,13 @@ function readObject(source: string, open: number): Obj | undefined {
       if (source[index] === ',') index++
       continue
     }
-    const name = readPropName(source, index)
+    let cursor = index
+    if (isKeyword(source, cursor, 'async')) {
+      const next = skipJsTrivia(source, cursor + 'async'.length)
+      if (isIdentStart(source[next]) || source[next] === '*') cursor = next
+    }
+    if (source[cursor] === '*') cursor = skipJsTrivia(source, cursor + 1)
+    const name = readPropName(source, cursor)
     if (!name) return undefined
     index = skipJsTrivia(source, name.tokenEnd)
     if (source[index] === '(') {
@@ -319,6 +333,8 @@ function readObject(source: string, open: number): Obj | undefined {
       const object = source[value.start] === '{' ? readObject(source, value.start) : undefined
       props.push({ name: name.value, nameStart: name.start, nameEnd: name.end, valueStart: value.start, valueEnd: value.end, object })
       index = skipJsTrivia(source, value.end)
+    } else if (source[index] === ',' || source[index] === '}') {
+      props.push({ name: name.value, nameStart: name.start, nameEnd: name.end, valueStart: name.start, valueEnd: name.end })
     } else {
       return undefined
     }
@@ -330,10 +346,159 @@ function readObject(source: string, open: number): Obj | undefined {
 function skipMethod(source: string, paren: number): number {
   const params = matchPair(source, paren, '(', ')')
   if (params < 0) return -1
-  const bodyAt = skipJsTrivia(source, params + 1)
-  if (source[bodyAt] !== '{') return -1
+  let bodyAt = skipJsTrivia(source, params + 1)
+  if (source[bodyAt] === ':') bodyAt = skipReturnType(source, bodyAt)
+  if (bodyAt < 0 || source[bodyAt] !== '{') return -1
   const body = matchPair(source, bodyAt, '{', '}')
   return body < 0 ? -1 : body + 1
+}
+
+function skipReturnType(source: string, colon: number): number {
+  let index = skipJsTrivia(source, colon + 1)
+  let angle = 0
+  let paren = 0
+  let bracket = 0
+  let quote = ''
+  let line = false
+  let block = false
+  while (index < source.length) {
+    const ch = source[index]
+    if (line) {
+      if (ch === '\n') line = false
+      index++
+      continue
+    }
+    if (block) {
+      if (ch === '*' && source[index + 1] === '/') {
+        block = false
+        index += 2
+        continue
+      }
+      index++
+      continue
+    }
+    if (quote) {
+      if (ch === '\\') {
+        index += 2
+        continue
+      }
+      if (ch === quote) quote = ''
+      index++
+      continue
+    }
+    if (ch === '/' && source[index + 1] === '/') {
+      line = true
+      index += 2
+      continue
+    }
+    if (ch === '/' && source[index + 1] === '*') {
+      block = true
+      index += 2
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch
+      index++
+      continue
+    }
+    if (ch === '<') {
+      angle++
+      index++
+      continue
+    }
+    if (ch === '>' && angle > 0 && source[index - 1] !== '=') {
+      angle--
+      index++
+      continue
+    }
+    if (ch === '(') {
+      paren++
+      index++
+      continue
+    }
+    if (ch === ')' && paren > 0) {
+      paren--
+      index++
+      continue
+    }
+    if (ch === '[') {
+      bracket++
+      index++
+      continue
+    }
+    if (ch === ']' && bracket > 0) {
+      bracket--
+      index++
+      continue
+    }
+    if (ch === '{' && angle === 0 && paren === 0 && bracket === 0) {
+      const end = matchPair(source, index, '{', '}')
+      if (end < 0) return -1
+      const after = skipJsTrivia(source, end + 1)
+      return source[after] === '{' ? after : index
+    }
+    index++
+  }
+  return index
+}
+
+function skipTypeArgs(source: string, open: number): number {
+  if (source[open] !== '<') return -1
+  let depth = 0
+  let quote = ''
+  let line = false
+  let block = false
+  for (let index = open; index < source.length; index++) {
+    const ch = source[index]
+    if (line) {
+      if (ch === '\n') line = false
+      continue
+    }
+    if (block) {
+      if (ch === '*' && source[index + 1] === '/') {
+        block = false
+        index++
+      }
+      continue
+    }
+    if (quote) {
+      if (ch === '\\') {
+        index++
+        continue
+      }
+      if (ch === quote) quote = ''
+      continue
+    }
+    if (ch === '/' && source[index + 1] === '/') {
+      line = true
+      index++
+      continue
+    }
+    if (ch === '/' && source[index + 1] === '*') {
+      block = true
+      index++
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch
+      continue
+    }
+    if (ch === '<') depth++
+    else if (ch === '>') {
+      if (source[index - 1] === '=') continue
+      depth--
+      if (depth === 0) return index
+    }
+  }
+  return -1
+}
+
+function isKeyword(source: string, index: number, word: string): boolean {
+  return source.startsWith(word, index) && isBoundary(source[index - 1]) && isBoundary(source[index + word.length])
+}
+
+function isIdentStart(ch: string | undefined): boolean {
+  return Boolean(ch && /[$A-Za-z_]/.test(ch))
 }
 
 function skipJsValue(source: string, start: number): { start: number; end: number } | undefined {

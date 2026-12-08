@@ -14,11 +14,15 @@ import {
   SourceSpan,
 } from './componentNavigation'
 import { propDefinition, propKeyAt } from './componentProp'
+import { scriptMethods } from './scriptEdit'
 import { listWxsTags, wxsCallAt, wxsMemberAt, wxsMemberSpan, WxsTagInfo } from './wxsNavigation'
 import {
   attrsOf,
   callSpans,
   dedupe,
+  eventHandlerAt,
+  eventHandlerSpans,
+  eventValueRange,
   extOf,
   inRange,
   isJson,
@@ -35,7 +39,7 @@ import {
 } from './navigationReferenceScan'
 
 /**
- * 定义跳转的反向：组件标签 / json 注册、属性名、wxs 路径和函数，找出所有用法。
+ * 定义跳转的反向：组件标签 / json 注册、属性名、事件处理函数、wxs 路径和函数，找出所有用法。
  * declaration 为定义处（注册键、properties 键、函数名、目标文件开头）。
  */
 
@@ -64,6 +68,7 @@ type SymbolHit =
   | { kind: 'prop'; file: string; names: string[] }
   | { kind: 'wxs'; file: string }
   | { kind: 'member'; file: string; member: string; inlineModule?: string }
+  | { kind: 'handler'; script: string; markup: string; name: string }
 
 export function collectReferences(
   filePath: string,
@@ -79,6 +84,7 @@ export function collectReferences(
   if (symbol.kind === 'component') return componentRefs(ctx, symbol.file)
   if (symbol.kind === 'prop') return propRefs(ctx, symbol.file, symbol.names)
   if (symbol.kind === 'wxs') return wxsRefs(ctx, symbol.file)
+  if (symbol.kind === 'handler') return handlerRefs(ctx, symbol)
   return memberRefs(ctx, symbol)
 }
 
@@ -125,6 +131,11 @@ function wxsSymbol(filePath: string, content: string, offset: number): SymbolHit
 }
 
 function scriptSymbol(ctx: Context, filePath: string, content: string, offset: number): SymbolHit | undefined {
+  const method = scriptMethods(content).find(item => offset >= item.start && offset < item.end)
+  if (method) {
+    const markup = sibling(filePath, MARKUP_EXTS, ctx.fs)
+    return markup ? { kind: 'handler', script: path.normalize(filePath), markup, name: method.name } : undefined
+  }
   const key = propKeyAt(content, offset)
   if (!key) return undefined
   const markup = sibling(filePath, MARKUP_EXTS, ctx.fs)
@@ -139,6 +150,7 @@ function markupSymbol(ctx: Context, filePath: string, content: string, offset: n
   const call = callSymbol(ctx, filePath, content, offset)
   if (call) return call
   if (insideWxs(content, offset)) return inlineMember(filePath, content, offset)
+  if (eventValueRange(content, offset)) return handlerSymbol(ctx, filePath, content, offset)
   const tag = tagAt(content, offset)
   if (tag && tag.kind === 'attr') return propSymbol(ctx, filePath, tag.name, tag.attr)
   if (tag && tag.kind === 'name') {
@@ -177,6 +189,27 @@ function inlineMember(filePath: string, content: string, offset: number): Symbol
   const member = wxsMemberAt(content, offset)
   if (!host || host.src || !member) return undefined
   return { kind: 'member', file: path.normalize(filePath), member: member.name, inlineModule: host.name }
+}
+
+function handlerSymbol(ctx: Context, filePath: string, content: string, offset: number): SymbolHit | undefined {
+  const hit = eventHandlerAt(content, offset)
+  if (!hit) return undefined
+  const script = sibling(filePath, SCRIPT_EXTS, ctx.fs)
+  const text = script ? readText(ctx, script) : undefined
+  if (!script || !text || !scriptMethods(text).some(item => item.name === hit.name)) return undefined
+  return { kind: 'handler', script, markup: path.normalize(filePath), name: hit.name }
+}
+
+function handlerRefs(ctx: Context, symbol: { script: string; markup: string; name: string }): ReferenceSpan[] {
+  const hits: ReferenceSpan[] = []
+  const scriptText = readText(ctx, symbol.script)
+  const method = scriptText ? scriptMethods(scriptText).find(item => item.name === symbol.name) : undefined
+  if (scriptText && method) hits.push(spanAt(symbol.script, scriptText, method.start, method.end, true))
+  const markupText = readText(ctx, symbol.markup)
+  if (markupText) {
+    for (const use of eventHandlerSpans(markupText, symbol.name)) hits.push(spanAt(symbol.markup, markupText, use.start, use.end, false))
+  }
+  return dedupe(hits)
 }
 
 function propSymbol(ctx: Context, wxmlFile: string, tagName: string, attrName: string): SymbolHit | undefined {

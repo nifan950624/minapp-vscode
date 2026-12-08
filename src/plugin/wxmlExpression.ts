@@ -163,12 +163,15 @@ export function expressionFieldAt(wxml: string, offset: number, script: string):
   const token = activeToken(place.expr, place.local)
   if (!token || token.start === token.end) return undefined
   const name = place.expr.slice(token.start, token.end)
-  const steps = pathBefore(place.expr, token.start)
+  const read = readPath(place.expr, token.start)
+  const steps = read.steps
   if (steps === null) return null
   const loops = loopsAt(wxml, offset)
   if (!steps.length && loops.some(loop => loop.indexName === name && loop.item !== name)) return null
   const field = resolveName(scriptDataFields(script), steps, name, loops)
-  const complex = steps.length > 0 || place.expr.slice(0, token.start).includes('.') || place.expr.slice(0, token.start).includes('[')
+  // 调用名上的点不属于实参。util.fn(flag) 里的 flag 仍按根字段处理，找不到就交给后面的全文搜索。
+  const prefix = place.expr.slice(0, token.start)
+  const complex = steps.length > 0 || (!(read.inCall && steps.length === 0) && (prefix.includes('.') || prefix.includes('[')))
   if (!field || field.end <= field.start) return complex ? null : undefined
   return { start: field.start, end: field.end }
 }

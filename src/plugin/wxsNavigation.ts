@@ -106,18 +106,53 @@ export function findWxsDefinition(
 
   if (mod.src) {
     const file = resolveWxs(mod.src, wxmlFile, configuredRoots, fsLike, limitRoots)
-    if (!file) return null
+    if (!file) return claimOrRelease(content, offset)
     const text = fsLike.readFile(file)
-    if (text === undefined) return null
+    if (text === undefined) return claimOrRelease(content, offset)
     const member = findMember(text, call.member)
-    return member ? toSpan(file, text, member.start, member.end) : null
+    return member ? toSpan(file, text, member.start, member.end) : claimOrRelease(content, offset)
   }
   if (mod.inline !== undefined && mod.inlineStart !== undefined) {
     const member = findMember(mod.inline, call.member)
-    if (!member) return null
+    if (!member) return claimOrRelease(content, offset)
     return toSpan(wxmlFile, content, mod.inlineStart + member.start, mod.inlineStart + member.end)
   }
-  return null
+  return claimOrRelease(content, offset)
+}
+
+// 实参里的 module.member 如果不是 wxs 导出，不要拦住后面的 data 跳转。
+function claimOrRelease(content: string, offset: number): null | undefined {
+  return insideCall(content, offset) ? undefined : null
+}
+
+function insideCall(content: string, offset: number): boolean {
+  let start = offset
+  while (start >= 2) {
+    if (content[start - 2] === '{' && content[start - 1] === '{') break
+    if (content[start - 2] === '}' && content[start - 1] === '}') return false
+    start--
+    if (offset - start > 4000) break
+  }
+  let depth = 0
+  let quote = ''
+  for (let index = start; index < offset; index++) {
+    const ch = content[index]
+    if (quote) {
+      if (ch === '\\') {
+        index++
+        continue
+      }
+      if (ch === quote) quote = ''
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch
+      continue
+    }
+    if (ch === '(') depth++
+    else if (ch === ')') depth = Math.max(0, depth - 1)
+  }
+  return depth > 0
 }
 
 function resolveWxs(spec: string, fromFile: string, configuredRoots: string[], fsLike: FsLike, limitRoots: string[]): string | undefined {

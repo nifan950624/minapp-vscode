@@ -104,11 +104,11 @@ Vue 单文件组件里，`<template>` 可以声明小程序模板，见下文 [V
 - `wx:for` 的 item 和 index。item 能跳到被遍历的数组；默认的 `index` 没有脚本位置，不跳转
 - 三元、加减和括号。运算符会切开左右两边
 - `<wxs module="util">` 或 `src` 指向的模块。`util.` 补全导出函数，函数名跳到 wxs 定义
-- 函数参数，包括参数本身又是一次 wxs 调用：`util.show(tools.pick(orderInfo.orderState), flag)`
+- 函数参数，包括参数本身又是一次 wxs 调用：`util.show(tools.pick(orderInfo.orderState), flag)`。参数里的 `module.member` 如果不是 wxs 导出，仍按数据字段继续查找
 
 wxs 函数没有返回类型。`util.show(orderInfo).title` 里的 `title` 不会跳，也不会误跳到 data 里的同名字段。
 
-事件属性 `bind`、`catch`、`capture-bind`、`capture-catch`、`mut-bind`，以及 `@`、`v-on:`，按同名脚本里的方法补全和跳转。`bindtap="{{flag ? onTap : onCancel}}"` 这种写法也可以。光标在 `{{}}` 的数据路径上时，仍走数据补全。
+事件属性 `bind`、`catch`、`capture-bind`、`capture-catch`、`mut-bind`，以及 `@`、`v-on:`，按同名脚本里的方法补全、跳转和查找引用。脚本可以写成 `Page<IData, ICustom>`，方法可以是 `async` 或带返回类型。`bindtap="{{flag ? onTap : onCancel}}"` 这种写法也可以。同名 data 字段不会被当成事件处理函数。光标在 `{{}}` 的数据路径上时，仍走数据补全。
 
 点击 wxml 标签名，跳到 json 的 `usingComponents`，再进组件的 wxml。属性名跳到组件的 properties。`wxs` 的 `src` 跳到对应文件。
 
@@ -224,6 +224,6 @@ npm run test-compile
 npm run build:vsix
 ```
 
-把 `package.json` 的 `version` 和 `CHANGELOG.md` 顶部版本对齐，推送到 `main`。版本号相对上一次提交有变化时，GitHub Actions 会自动打 `v` 前缀 tag（例如 `v2.4.16`），做类型检查、打包 vsix，创建 GitHub Release，并发布到 VS Code Marketplace。也可以在 Actions 里手动跑 Deploy。手动推送的 tag 若和 `version` 不一致，发布失败；这个版本已经在别的提交上打过 tag 时也会失败。
+把 `package.json` 的 `version` 和 `CHANGELOG.md` 顶部版本对齐，推送到 `main`。版本号相对上一次提交有变化时，GitHub Actions 会自动打 `v` 前缀 tag（例如 `v2.4.17`），做类型检查、打包 vsix，创建 GitHub Release，并发布到 VS Code Marketplace。也可以在 Actions 里手动跑 Deploy。手动推送的 tag 若和 `version` 不一致，发布失败；这个版本已经在别的提交上打过 tag 时也会失败。
 
 Marketplace 发布使用仓库 Secret `VSCE_PAT`。在 Azure DevOps 创建 Personal Access Token，范围选 Marketplace 的 Manage，然后加到这个 GitHub 仓库的 Actions secrets。发布者账号是 `nifan950624`，扩展 ID 是 `nifan950624.wechat-minapp-vscode-plugin`。

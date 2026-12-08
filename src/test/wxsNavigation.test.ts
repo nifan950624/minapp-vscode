@@ -148,4 +148,18 @@ describe('wxs navigation', () => {
     const offset = content.indexOf('util.missing') + 5
     assert.strictEqual(findWxsDefinition(page, content, offset, [root], disk, [root]), null)
   })
+
+  it('a missing member used as an argument does not block the argument', () => {
+    const content = [
+      '<wxs module="util" src="./util.wxs"/>',
+      '<view>{{util.showCouponSell(util.missing)}}</view>',
+      '',
+    ].join('\n')
+    const offset = content.indexOf('util.missing') + 5
+    assert.strictEqual(findWxsDefinition(page, content, offset, [root], disk, [root]), undefined)
+    const call = content.indexOf('showCouponSell')
+    const span = findWxsDefinition(page, content, call, [root], disk, [root])
+    assert.ok(span)
+    assert.strictEqual(spanText(span as SourceSpan, disk), 'showCouponSell')
+  })
 })
