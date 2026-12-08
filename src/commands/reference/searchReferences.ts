@@ -10,6 +10,7 @@ import { isExcluded, rgExcludeGlobs } from './excludePaths'
 import { extractSpecifiers } from './extractSpecifiers'
 import { createNodeFs, FsLike } from './fsLike'
 import { isInsideOrSame, specifierRefersTo } from './resolveSpecifier'
+import { resolveRgPath } from './rgPath'
 
 const SOURCE_EXT = new Set([
   '.js', '.ts', '.jsx', '.tsx', '.mjs', '.cjs', '.wxs', '.coffee',
@@ -145,7 +146,7 @@ function runRg(cwd: string, args: string[]): Promise<string[] | undefined> {
   return new Promise(resolve => {
     let out = ''
     let settled = false
-    const child = spawn('rg', args, { cwd, stdio: ['ignore', 'pipe', 'ignore'] })
+    const child = spawn(resolveRgPath(), args, { cwd, stdio: ['ignore', 'pipe', 'ignore'] })
     const finish = (value: string[] | undefined) => {
       if (settled) return
       settled = true
