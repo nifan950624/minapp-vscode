@@ -100,7 +100,7 @@ export async function renameComponentGroup(resource?: Uri): Promise<void> {
 
 async function commitMoves(moves: GroupMove[], disk: FsLike): Promise<void> {
   const roots = workspaceRoots(path.dirname(moves[0].from))
-  const exclude = enabledExcludePatterns(workspace.getConfiguration('minapp-vscode').get('exclude'))
+  const exclude = enabledExcludePatterns(workspace.getConfiguration('search').get('exclude'))
   const moveMap = new Map(moves.map(move => [path.normalize(move.from), path.normalize(move.to)]))
   const files = new Set<string>(listProjectFiles(roots, exclude))
   for (const from of moveMap.keys()) files.add(from)

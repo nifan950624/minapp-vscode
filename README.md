@@ -68,17 +68,7 @@ Vue 单文件组件里，`<template>` 可以声明小程序模板，见下文 [V
 
 不带后缀的组件路径，会把同名的 `js`、`ts`、`wxml`、`json` 和样式文件视为同一个组件。目录只显示目录外面的用法。字符串拼接出来的路径不会出现。
 
-`minapp-vscode.exclude` 的写法和 `search.exclude` 一样。`node_modules`、`miniprogram_npm`、`dist`、`.git`、`coverage` 默认忽略。
-
-```jsonc
-{
-  "minapp-vscode.exclude": {
-    "**/mock/**": true,
-    "src/legacy": true,
-    "*.spec.js": true
-  }
-}
-```
+忽略路径直接用编辑器的 `search.exclude`。`node_modules`、`miniprogram_npm`、`dist`、`.git`、`coverage` 另外默认忽略。
 
 ## 补全
 

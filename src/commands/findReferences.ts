@@ -39,7 +39,7 @@ export async function findReferences(resource?: Uri | string): Promise<void> {
 }
 
 function configuredExcludes(): string[] {
-  return enabledExcludePatterns(workspace.getConfiguration('minapp-vscode').get('exclude'))
+  return enabledExcludePatterns(workspace.getConfiguration('search').get('exclude'))
 }
 
 function coerceUri(resource?: Uri | string): Uri | undefined {
