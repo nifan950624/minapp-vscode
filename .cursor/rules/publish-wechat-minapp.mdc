@@ -1,0 +1,10 @@
+---
+description: 用户说发布时，按发布技能升版本、更新文档并推送到 main
+alwaysApply: true
+---
+
+# 发布
+
+用户说「发布」「发版」「发布插件」或「发布到市场」时，先阅读并完全执行 `.cursor/skills/publish-wechat-minapp/SKILL.md`。先 diff 上一版到当前的改动，再按 `.github/workflows/deploy.yml` 的版本判定提交并推送 `main`。tag 只由该工作流的 Release 步骤创建。
+
+「升级」「改 CHANGELOG」「提交」单独出现时，不要推送，也不要跑完整发布流程。
