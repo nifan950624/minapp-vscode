@@ -9,6 +9,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { createNodeFs, FsLike } from '../commands/reference/fsLike'
 import { closingTagName, findComponentWxml, findTagJsonSpan, SourceSpan } from '../plugin/componentNavigation'
+import { findComponentTagSpans } from '../plugin/componentTagUsage'
 
 function write(file: string, content: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true })
@@ -111,14 +112,20 @@ describe('component navigation', () => {
     assert.strictEqual(findTagJsonSpan(entryWxml, 'nested', [], disk, [root]), undefined)
   })
 
-  it('opens the component wxml from the json key and path', () => {
+  it('opens wxml tags from the json key and the component wxml from the path', () => {
     const content = fs.readFileSync(entryJson, 'utf8')
-    const fromKey = findComponentWxml(entryJson, content, at(entryJson, '"cell"'), [], disk, [root])
-    const fromPath = findComponentWxml(entryJson, content, at(entryJson, './components/cell/index'), [], disk, [root])
-    const fromQuote = findComponentWxml(entryJson, content, at(entryJson, '"cell"') + '"cell"'.length - 1, [], disk, [root])
-    assert.strictEqual(fromKey, path.normalize(cellWxml))
-    assert.strictEqual(fromPath, path.normalize(cellWxml))
-    assert.strictEqual(fromQuote, path.normalize(cellWxml))
+    const keyAt = at(entryJson, '"cell"')
+    const fromKey = findComponentTagSpans(entryJson, content, keyAt, [], disk, [root])
+    const fromQuote = findComponentTagSpans(entryJson, content, keyAt + '"cell"'.length - 1, [], disk, [root])
+    assert.strictEqual(fromKey.length, 1)
+    assert.strictEqual(fromKey[0] && fromKey[0].file, path.normalize(entryWxml))
+    assert.strictEqual(fromKey[0] && spanText(fromKey[0], disk), 'cell')
+    assert.deepStrictEqual(fromQuote, fromKey)
+    assert.strictEqual(findComponentWxml(entryJson, content, keyAt, [], disk, [root]), undefined)
+    assert.strictEqual(
+      findComponentWxml(entryJson, content, at(entryJson, './components/cell/index'), [], disk, [root]),
+      path.normalize(cellWxml)
+    )
     assert.strictEqual(
       findComponentWxml(entryJson, content, at(entryJson, './local/index'), [], disk, [root]),
       path.normalize(localWxml)
@@ -127,6 +134,39 @@ describe('component navigation', () => {
       findComponentWxml(entryJson, content, at(entryJson, './nav/index'), [], disk, [root]),
       path.normalize(navWxml)
     )
+  })
+
+  it('opens each opening tag and skips comments, closing tags and unused keys', () => {
+    const dir = path.join(mini, 'pages/pair')
+    const json = path.join(dir, 'index.json')
+    const wxml = path.join(dir, 'index.wxml')
+    write(json, '{ "usingComponents": { "card": "./card/index", "ghost": "./card/index" } }\n')
+    write(wxml, '<card /><!-- <card /> --><card></card>\n')
+    write(path.join(dir, 'card/index.wxml'), '<view />\n')
+    const content = fs.readFileSync(json, 'utf8')
+    const spans = findComponentTagSpans(json, content, at(json, '"card"'), [], disk, [root])
+    assert.deepStrictEqual(spans.map(span => spanText(span, disk)), ['card', 'card'])
+    assert.ok(spans.every(span => span.file === path.normalize(wxml)))
+    assert.ok(spans[0] && spans[1] && spans[0].character < spans[1].character)
+    assert.deepStrictEqual(findComponentTagSpans(json, content, at(json, '"ghost"'), [], disk, [root]), [])
+    assert.strictEqual(
+      findComponentWxml(json, content, at(json, './card/index'), [], disk, [root]),
+      path.normalize(path.join(dir, 'card/index.wxml'))
+    )
+  })
+
+  it('opens global component tags and skips a page override', () => {
+    const content = fs.readFileSync(appJson, 'utf8')
+    const btn = findComponentTagSpans(appJson, content, at(appJson, '"btn"'), [], disk, [root])
+    assert.deepStrictEqual(btn.map(span => span.file), [
+      path.normalize(outsideWxml),
+      path.normalize(entryWxml),
+      path.normalize(plainWxml),
+    ].sort())
+    assert.ok(btn.every(span => spanText(span, disk) === 'btn'))
+    const ui = findComponentTagSpans(appJson, content, at(appJson, '"ui-btn"'), [], disk, [root])
+    assert.deepStrictEqual(ui.map(span => span.file), [path.normalize(plainWxml)])
+    assert.strictEqual(ui[0] && spanText(ui[0], disk), 'ui-btn')
   })
 
   it('resolves absolute paths from miniprogramRoot and npm from app.json', () => {

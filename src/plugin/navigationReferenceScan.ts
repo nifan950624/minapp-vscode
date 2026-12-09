@@ -8,7 +8,7 @@ import * as path from 'path'
 import { Registration } from './componentNavigation'
 import type { ReferenceSpan } from './navigationReferences'
 
-const MARKUP_EXTS = ['.wxml', '.vue', '.wpy']
+const MARKUP_EXTS = ['.wxml']
 const IGNORE_DIRS = new Set(['node_modules', 'miniprogram_npm', 'dist', '.git', 'coverage'])
 
 export function listSourceFiles(roots: string[]): string[] {

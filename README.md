@@ -18,12 +18,9 @@
 | 语言 | 文件 | 说明 |
 | --- | --- | --- |
 | `wxml` | `.wxml` | 模板、补全、跳转、诊断、格式化 |
-| `wxml-pug` | `.pug`、`.wpug` | Pug 模板上的小程序补全 |
 | `javascript` | `.wxs` | 语法沿用 JavaScript |
 | `css` | `.wxss` | 语法沿用 CSS |
 | `jsonc` | `.cjson` | 带注释的 JSON |
-
-Vue 单文件组件里，`<template>` 可以声明小程序模板，见下文 [Vue 与 Pug](#vue-与-pug)。
 
 ## 组件和页面
 
@@ -34,13 +31,12 @@ Vue 单文件组件里，`<template>` 可以声明小程序模板，见下文 [V
 | 创建小程序组件 | 建 `名字/名字.*` 四件套，使用 Component 模板，并打开脚本 |
 | 创建小程序页面 | 同样建四件套。可选 Page API 或 Component API，并把页面路径写入 `app.json` 的 `pages` |
 
-后缀由配置决定，默认 `wxml` / `js` / `wxss`。
+模板固定是 `wxml`。脚本和样式后缀由配置决定，默认 `js` / `wxss`。
 
 ```jsonc
 {
-  "minapp-vscode.wxmlExtname": "vue", // wxml、vue、wpy
-  "minapp-vscode.jsExtname": "ts", // js、ts、coffee
-  "minapp-vscode.cssExtname": "less" // wxss、css、less、scss、sass、styl
+  "minapp-vscode.jsExtname": "ts", // js、ts
+  "minapp-vscode.cssExtname": "less" // wxss、css、less、scss、sass
 }
 ```
 
@@ -76,7 +72,7 @@ Vue 单文件组件里，`<template>` 可以声明小程序模板，见下文 [V
 
 标签、属性和文档片段来自微信官方文档，由 [minapp-generator](https://github.com/wx-minapp/minapp-generator) 生成。
 
-- 输入 `<` 补全标签。Pug 从标签名开头就能触发。
+- 输入 `<` 补全标签。
 - 空格补全当前标签的属性。已有属性会收窄候选，例如 `picker` 的 `mode` 不同，后面的属性也不同。
 - 有枚举值的属性，在值里面补全。
 - `class` 读取同名样式文件里的类名，包括 `/** */` 文档。`@import` 进来的文件不会展开。全局样式用 `minapp-vscode.globalStyleFiles` 指定，例如 `["src/app.wxss"]`。sass 的缩进语法不支持。
@@ -102,7 +98,7 @@ wxs 函数没有返回类型。`util.show(orderInfo).title` 里的 `title` 不�
 
 事件属性 `bind`、`catch`、`capture-bind`、`capture-catch`、`mut-bind`，以及 `@`、`v-on:`，按同名脚本里的方法补全、跳转和查找引用。脚本可以写成 `Page<IData, ICustom>`，方法可以是 `async` 或带返回类型。`bindtap="{{flag ? onTap : onCancel}}"` 这种写法也可以。同名 data 字段不会被当成事件处理函数。光标在 `{{}}` 的数据路径上时，仍走数据补全。
 
-点击 wxml 标签名，跳到 json 的 `usingComponents`，再进组件的 wxml。属性名跳到组件的 properties。`wxs` 的 `src` 跳到对应文件。
+点击 wxml 标签名，跳到 json 的 `usingComponents`。点击组件名跳回 wxml 里的标签，点击组件路径进入组件的 wxml。属性名跳到组件的 properties。`wxs` 的 `src` 跳到对应文件。
 
 ## 诊断和配置提示
 
@@ -124,7 +120,7 @@ wxml、wxss 里路径无效时会画波浪线。less / scss / css 只有旁边�
 
 `src` 会链到存在的文件。额外属性名放在 `minapp-vscode.linkAttributeNames`，设成 `[]` 就关闭。图片等相对路径可以用 `minapp-vscode.resolveRoots` 指定查找根，默认包含 `node_modules` 和 `src`。
 
-`{{}}` 高亮默认关闭。`minapp-vscode.disableDecorate` 设为 `false` 才开启，颜色用 `minapp-vscode.decorateType`。`decorateComplexInterpolation` 为 `false` 时只高亮单个变量，表达式保持原色。匹配用的是正则，Pug 注释里的变量也可能被染上。
+`{{}}` 高亮默认关闭。`minapp-vscode.disableDecorate` 设为 `false` 才开启，颜色用 `minapp-vscode.decorateType`。`decorateComplexInterpolation` 为 `false` 时只高亮单个变量，表达式保持原色。匹配用的是正则。
 
 格式化默认使用内置 wxml 格式化。切换工具后需要重开窗口。`prettyHtml` 和 `prettier` 会读项目里的 Prettier 配置和 `.editorconfig`，它们按 HTML 理解模板，和 wxml 不完全一致。
 
@@ -173,20 +169,6 @@ wxml、wxss 里路径无效时会画波浪线。less / scss / css 只有旁边�
 
 `minapp-vscode.disableFormat` 为 `true` 时关闭本插件的格式化。
 
-## Vue 与 Pug
-
-`<template>` 上：
-
-- `lang` 取 `wxml` 或 `pug`。框架不允许 `lang` 时可以改用 `xlang`，这时 Vue 自己的补全也会出现。
-- `minapp` 取 `native`、`wepy`、`mpx`、`mpvue`，默认 `mpvue`。
-
-```html
-<template lang="wxml" minapp="native"></template>
-<template lang="pug" minapp="mpvue"></template>
-```
-
-非小程序项目如果被关联成了 `wxml-pug`，在该工作区把 `.pug` 关联回 `pug` 即可。
-
 ## 配置一览
 
 | 配置 | 默认 | 作用 |
@@ -194,9 +176,8 @@ wxml、wxss 里路径无效时会画波浪线。less / scss / css 只有旁边�
 | `disableCustomComponentAutocomponent` | `false` | 关闭自定义组件补全 |
 | `showSuggestionOnEnter` | `false` | 回车也触发补全，改完要重开窗口 |
 | `wxmlQuoteStyle` | `"` | 补全生成的引号 |
-| `pugQuoteStyle` | `'` | Pug 补全生成的引号 |
 | `documentSelector` | `["wxml"]` | 额外启用本插件的语言 id |
-| `styleExtensions` | wxss、css、less、scss、sass、styl | class 补全要查找的样式后缀 |
+| `styleExtensions` | wxss、css、less、scss、sass | class 补全要查找的样式后缀 |
 | `globalStyleFiles` | 空 | 额外参与 class 补全的样式文件 |
 | `selfCloseTags` | icon、input、image 等 | 补全时生成自闭合标签 |
 | `snippets` | 内置一组 | 自定义 snippet，同名 key 覆盖内置 |
@@ -205,7 +186,7 @@ wxml、wxss 里路径无效时会画波浪线。less / scss / css 只有旁边�
 
 ## 没有补全时
 
-看编辑器右下角的语言，不要只看后缀。需要是 `wxml`、`wxml-pug` 或带了小程序 template 的 `vue`。安装或升级后重开一次窗口。
+看编辑器右下角的语言，不要只看后缀。需要是 `wxml`。安装或升级后重开一次窗口。
 
 ## 开发与发布
 
@@ -218,6 +199,6 @@ npm run build:vsix
 
 `npm run build:vsix` 打出一份 VSIX，并带上 `@vscode/ripgrep-universal`。
 
-把 `package.json` 的 `version` 和 `CHANGELOG.md` 顶部版本对齐，推送到 `main`。版本号相对上一次提交有变化时，GitHub Actions 会自动打 `v` 前缀 tag（例如 `v2.4.19`），做类型检查、打包 VSIX，创建 GitHub Release，并发布到 VS Code Marketplace。也可以在 Actions 里手动跑 Deploy。手动推送的 tag 若和 `version` 不一致，发布失败；这个版本已经在别的提交上打过 tag 时也会失败。
+把 `package.json` 的 `version` 和 `CHANGELOG.md` 顶部版本对齐，推送到 `main`。版本号相对上一次提交有变化时，GitHub Actions 会自动打 `v` 前缀 tag（例如 `v2.4.20`），做类型检查、打包 VSIX，创建 GitHub Release，并发布到 VS Code Marketplace。也可以在 Actions 里手动跑 Deploy。手动推送的 tag 若和 `version` 不一致，发布失败；这个版本已经在别的提交上打过 tag 时也会失败。
 
 Marketplace 发布使用仓库 Secret `VSCE_PAT`。在 Azure DevOps 创建 Personal Access Token，范围选 Marketplace 的 Manage，然后加到这个 GitHub 仓库的 Actions secrets。发布者账号是 `nifan950624`，扩展 ID 是 `nifan950624.wechat-minapp-vscode-plugin`。

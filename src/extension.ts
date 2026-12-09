@@ -12,8 +12,6 @@ import { PropDefinitionProvider } from './plugin/PropDefinitionProvider'
 import { JsonDefinitionProvider } from './plugin/JsonDefinitionProvider'
 import { NavigationReferenceProvider } from './plugin/NavigationReferenceProvider'
 import WxmlAutoCompletion from './plugin/WxmlAutoCompletion'
-import PugAutoCompletion from './plugin/PugAutoCompletion'
-import VueAutoCompletion from './plugin/VueAutoCompletion'
 import WxmlDocumentHighlight from './plugin/WxmlDocumentHighlight'
 import ActiveTextEditorListener from './plugin/ActiveTextEditorListener'
 import { config, configActivate, configDeactivate } from './plugin/lib/config'
@@ -36,16 +34,14 @@ export function activate(context: ExtensionContext): void {
   const autoCompletionWxml = new WxmlAutoCompletion(config)
   const hoverProvider = new HoverProvider(config)
   const linkProvider = new LinkProvider(config)
-  const autoCompletionPug = new PugAutoCompletion(config)
-  const autoCompletionVue = new VueAutoCompletion(autoCompletionPug, autoCompletionWxml)
   const documentHighlight = new WxmlDocumentHighlight(config)
   const propDefinitionProvider = new PropDefinitionProvider(config)
   const jsonDefinitionProvider = new JsonDefinitionProvider(config)
   const navigationReferenceProvider = new NavigationReferenceProvider(config)
 
-  const markup = unique([...config.documentSelector, 'wxml']).map(language => schemes(language))
-  const pug = schemes('wxml-pug')
-  const vue = schemes('vue')
+  const markup = unique(
+    [...config.documentSelector, 'wxml'].filter(language => language !== 'vue' && language !== 'wxml-pug' && language !== 'pug')
+  ).map(language => schemes(language))
   const enter = config.showSuggestionOnEnter ? ['\n'] : []
 
   context.subscriptions.push(
@@ -60,10 +56,10 @@ export function activate(context: ExtensionContext): void {
     new ActiveTextEditorListener(config),
 
     // hover 效果
-    languages.registerHoverProvider([pug, vue].concat(markup), hoverProvider),
+    languages.registerHoverProvider(markup, hoverProvider),
 
     // 添加 link
-    languages.registerDocumentLinkProvider([pug].concat(markup), linkProvider),
+    languages.registerDocumentLinkProvider(markup, linkProvider),
 
     // 高亮匹配的标签
     languages.registerDocumentHighlightProvider(markup, documentHighlight),
@@ -73,10 +69,10 @@ export function activate(context: ExtensionContext): void {
     languages.registerDocumentRangeFormattingEditProvider(markup, formatter),
 
     // DefinitionProvider
-    languages.registerDefinitionProvider([pug].concat(markup), propDefinitionProvider),
+    languages.registerDefinitionProvider(markup, propDefinitionProvider),
     languages.registerDefinitionProvider([schemes('json'), schemes('jsonc')], jsonDefinitionProvider),
     languages.registerReferenceProvider(
-      [vue].concat(markup).concat([schemes('json'), schemes('jsonc'), schemes('javascript'), schemes('typescript')]),
+      markup.concat([schemes('json'), schemes('jsonc'), schemes('javascript'), schemes('typescript')]),
       navigationReferenceProvider
     ),
 
@@ -97,9 +93,6 @@ export function activate(context: ExtensionContext): void {
       '/',
       ...enter
     ),
-    languages.registerCompletionItemProvider(pug, autoCompletionPug, '\n', ' ', '(', ':', '@', '.', '-', '"', "'"),
-    // trigger 需要是上两者的和
-    languages.registerCompletionItemProvider(vue, autoCompletionVue, '<', ' ', ':', '@', '.', '-', '(', '"', "'")
   )
 
   registerMiniprogramFeatures(context)

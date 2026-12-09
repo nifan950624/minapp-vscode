@@ -8,11 +8,11 @@ import { FsLike } from './fsLike'
 
 const COMPONENT_EXTS = [
   '.js', '.ts', '.jsx', '.tsx', '.mjs', '.cjs', '.wxs',
-  '.wxml', '.vue', '.wpy', '.json',
+  '.wxml', '.json',
   '.wxss', '.css', '.less', '.scss', '.sass',
 ]
 
-const INDEX_FILES = ['index.js', 'index.ts', 'index.wxml', 'index.json', 'index.wxss', 'index.less', 'index.vue', 'index.wxs']
+const INDEX_FILES = ['index.js', 'index.ts', 'index.wxml', 'index.json', 'index.wxss', 'index.less', 'index.wxs']
 
 export function filesForSpecifier(
   spec: string,
@@ -126,7 +126,7 @@ function absorbNodeModules(spec: string, fromFile: string, found: Set<string>, f
 function packageTailMatches(spec: string, targetFile: string, fsLike: FsLike): boolean {
   const parsed = parsePackageSpec(spec)
   if (!parsed) return false
-  const targetNoExt = targetFile.replace(/\.(js|ts|jsx|tsx|mjs|cjs|wxs|wxml|vue|wpy|json|wxss|css|less|scss|sass)$/, '')
+  const targetNoExt = targetFile.replace(/\.(js|ts|jsx|tsx|mjs|cjs|wxs|wxml|json|wxss|css|less|scss|sass)$/, '')
   const suffix = parsed.rest.split('/').join(path.sep)
   if (!targetNoExt.endsWith(path.sep + suffix)) return false
   return Boolean(findPackageDir(path.dirname(targetFile), parsed.name, fsLike))
@@ -150,7 +150,7 @@ function packagePointsInside(spec: string, dir: string, fsLike: FsLike): boolean
 function parsePackageSpec(spec: string): { name: string; rest: string } | undefined {
   const match = spec.trim().match(/^(@[^/]+\/[^/]+|[^@./][^/]*)\/(.+)$/)
   if (!match || match[0].startsWith('.') || match[0].startsWith('/')) return undefined
-  const rest = match[2].replace(/\.(js|ts|jsx|tsx|mjs|cjs|wxs|wxml|vue|wpy|json|wxss|css|less|scss|sass)$/, '')
+  const rest = match[2].replace(/\.(js|ts|jsx|tsx|mjs|cjs|wxs|wxml|json|wxss|css|less|scss|sass)$/, '')
   if (!rest.includes('/')) return undefined
   return { name: match[1], rest }
 }

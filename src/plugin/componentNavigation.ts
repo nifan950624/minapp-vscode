@@ -9,13 +9,14 @@ import { FsLike } from '../commands/reference/fsLike'
 import { filesForSpecifier, isInsideOrSame } from '../commands/reference/resolveSpecifier'
 
 /**
- * 自定义组件跳转，对齐 JetBrains 微信小程序插件：
+ * 自定义组件跳转：
  * wxml 标签名 → 页面 json / app.json 的 usingComponents 键
- * json 里该键或组件路径 → 组件自己的 wxml
+ * json 里的组件名 → 使用这个名字的 wxml 标签
+ * json 里的组件路径 → 组件自己的 wxml
  */
 
 const JSON_EXTS = ['.json', '.jsonc', '.cjson']
-const MARKUP_EXTS = ['.wxml', '.vue', '.wpy']
+const MARKUP_EXTS = ['.wxml']
 
 export interface SourceSpan {
   file: string
@@ -51,7 +52,7 @@ export function findTagJsonSpan(
   fsLike: FsLike,
   limitRoots: string[]
 ): SourceSpan | undefined {
-  const found = locateRegistration(wxmlFile, tagName, configuredRoots, fsLike, limitRoots)
+  const found = locateTagRegistration(wxmlFile, tagName, configuredRoots, fsLike, limitRoots)
   if (!found) return undefined
   const content = fsLike.readFile(found.file)
   if (!content) return undefined
@@ -65,7 +66,7 @@ export function findComponentSpec(
   fsLike: FsLike,
   limitRoots: string[]
 ): { fromFile: string; spec: string } | undefined {
-  const found = locateRegistration(wxmlFile, tagName, configuredRoots, fsLike, limitRoots)
+  const found = locateTagRegistration(wxmlFile, tagName, configuredRoots, fsLike, limitRoots)
   if (!found || !found.registration.spec.trim()) return undefined
   return { fromFile: found.file, spec: found.registration.spec }
 }
@@ -80,6 +81,7 @@ export function findComponentWxml(
 ): string | undefined {
   const registration = registrationAt(content, offset)
   if (!registration || !registration.spec.trim()) return undefined
+  if (offset < registration.specTokenStart || offset >= registration.specTokenEnd) return undefined
   const roots = navigationRoots(jsonFile, configuredRoots, fsLike, limitRoots)
   const files = filesForSpecifier(registration.spec, jsonFile, roots, fsLike, false)
   return pickMarkup(registration.spec, files)
@@ -101,7 +103,7 @@ export function closingTagName(line: string, character: number): string | undefi
   return name
 }
 
-function locateRegistration(
+export function locateTagRegistration(
   wxmlFile: string,
   tagName: string,
   configuredRoots: string[],
@@ -184,7 +186,7 @@ function insideAny(dir: string, roots: string[]): boolean {
 
 function pickMarkup(spec: string, files: string[]): string | undefined {
   const base = spec.replace(/\\/g, '/').replace(/\/+$/, '').split('/').pop() || ''
-  const stem = base.replace(/\.(wxml|vue|wpy|js|ts|json|wxss)$/i, '')
+  const stem = base.replace(/\.(wxml|js|ts|json|wxss)$/i, '')
   for (const ext of MARKUP_EXTS) {
     const wanted = (stem + ext).toLowerCase()
     const exact = files.find(file => path.basename(file).toLowerCase() === wanted)
@@ -382,7 +384,7 @@ function isTagChar(ch: string): boolean {
   return /[\w.:-]/.test(ch)
 }
 
-function toSpan(file: string, content: string, start: number, end: number): SourceSpan {
+export function toSpan(file: string, content: string, start: number, end: number): SourceSpan {
   const startPos = positionAt(content, start)
   const endPos = positionAt(content, end)
   return {

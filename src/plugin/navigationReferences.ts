@@ -43,7 +43,7 @@ import {
  * declaration 为定义处（注册键、properties 键、函数名、目标文件开头）。
  */
 
-const MARKUP_EXTS = ['.wxml', '.vue', '.wpy']
+const MARKUP_EXTS = ['.wxml']
 const SCRIPT_EXTS = ['.ts', '.js']
 
 export interface ReferenceSpan extends SourceSpan {
@@ -384,7 +384,7 @@ function sibling(file: string, exts: string[], fsLike: FsLike): string | undefin
 
 function pickMarkup(spec: string, files: string[]): string | undefined {
   const base = spec.replace(/\\/g, '/').replace(/\/+$/, '').split('/').pop() || ''
-  const stem = base.replace(/\.(wxml|vue|wpy|js|ts|json|wxss)$/i, '')
+  const stem = base.replace(/\.(wxml|js|ts|json|wxss)$/i, '')
   for (const ext of MARKUP_EXTS) {
     const wanted = (stem + ext).toLowerCase()
     const exact = files.find(file => path.basename(file).toLowerCase() === wanted)

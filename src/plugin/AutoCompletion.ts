@@ -34,13 +34,8 @@ import { getCloseTag } from './lib/closeTag'
 import { getProp } from './lib/ScriptFile'
 
 export default abstract class AutoCompletion {
-  abstract id: 'wxml' | 'wxml-pug'
-
-  get isPug(): boolean {
-    return this.id === 'wxml-pug'
-  }
   get attrQuote(): string {
-    return this.isPug ? this.config.pugQuoteStyle : this.config.wxmlQuoteStyle
+    return this.config.wxmlQuoteStyle
   }
 
   constructor(public config: Config) { }
@@ -56,11 +51,11 @@ export default abstract class AutoCompletion {
     const c = tag.component
     const item = new CompletionItem(c.name, CompletionItemKind.Module)
 
-    const { attrQuote, isPug } = this
+    const { attrQuote } = this
     const allAttrs = c.attrs || []
     const attrs = allAttrs
       .filter(a => a.required || a.subAttrs)
-      .map((a, i) => (isPug ? '' : ' ') + `${a.name}=${attrQuote}${this.setDefault(i + 1, a.defaultValue)}${attrQuote}`)
+      .map((a, i) => ` ${a.name}=${attrQuote}${this.setDefault(i + 1, a.defaultValue)}${attrQuote}`)
 
     let extraSpace = ''
     // 如果自动补全中没有属性，并且此组件有额外属性，则触发自动属性补全
@@ -70,16 +65,9 @@ export default abstract class AutoCompletion {
     }
 
     const len = attrs.length + 1
-    let snippet: string
-    if (isPug) {
-      snippet = `${c.name}(${attrs.join(' ')}\${${len}})\${0}`
-    } else {
-      if (this.config.selfCloseTags.includes(c.name)) {
-        snippet = `${c.name}${attrs.join('')}${extraSpace}\${${len}} />\${0}`
-      } else {
-        snippet = `${c.name}${attrs.join('')}${extraSpace}\${${len}}>\${${len + 1}}</${c.name}>\${0}`
-      }
-    }
+    const snippet = this.config.selfCloseTags.includes(c.name)
+      ? `${c.name}${attrs.join('')}${extraSpace}\${${len}} />\${0}`
+      : `${c.name}${attrs.join('')}${extraSpace}\${${len}}>\${${len + 1}}</${c.name}>\${0}`
     item.insertText = new SnippetString(snippet)
     item.documentation = new MarkdownString(tag.markdown)
     item.sortText = sortText
@@ -94,10 +82,10 @@ export default abstract class AutoCompletion {
       defaultValue = a.enum && a.enum[0].value
     }
 
-    const { attrQuote, isPug } = this
+    const { attrQuote } = this
 
     if (a.boolean) {
-      item.insertText = new SnippetString(isPug && defaultValue === 'false' ? `${a.name}=false` : a.name)
+      item.insertText = new SnippetString(a.name)
     } else {
       let value = a.addBrace ? '{{${1}}}' : this.setDefault(1, defaultValue)
 
@@ -126,7 +114,7 @@ export default abstract class AutoCompletion {
     let body = Array.isArray(snippet.body) ? snippet.body.join(eol) : snippet.body
     body = body.replace(/___/g, this.attrQuote)
 
-    if (!this.isPug && body.startsWith('<')) body = body.substr(1) // 去除触发符号
+    if (body.startsWith('<')) body = body.substr(1) // 去除触发符号
     item.insertText = new SnippetString(body)
     item.documentation = new MarkdownString(snippet.markdown || snippet.description)
     item.sortText = sortText
@@ -160,10 +148,7 @@ export default abstract class AutoCompletion {
     ]
 
     // 添加 Snippet
-    const userSnippets = this.config.snippets
-    const allSnippets: s.Snippets = this.isPug
-      ? { ...s.PugSnippets, ...userSnippets.pug }
-      : { ...s.WxmlSnippets, ...userSnippets.wxml }
+    const allSnippets: s.Snippets = { ...s.WxmlSnippets, ...this.config.snippets.wxml }
     items.push(
       ...Object.keys(allSnippets)
         .filter(k => filter(k))
@@ -259,18 +244,6 @@ export default abstract class AutoCompletion {
     }
   }
 
-  /**
-   * wxml:
-   *    wx:
-   *    bind:
-   *    catch:
-   *
-   * vue:
-   *    :
-   *    @
-   *    :xxx.sync
-   *    @xxx.default, @xxx.user, @xxx.stop
-   */
   async createSpecialAttributeSnippetItems(lc: LanguageConfig, doc: TextDocument, pos: Position): Promise<CompletionItem[]> {
     const prefix = getTextAtPosition(doc, pos, /[:@\w\d\.-]/) as string
     if (!prefix) return []

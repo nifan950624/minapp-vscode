@@ -48,7 +48,7 @@ function propCandidates(attrName: string): string[] {
 
 function pickScript(spec: string, files: string[]): string | undefined {
   const base = spec.replace(/\\/g, '/').replace(/\/+$/, '').split('/').pop() || ''
-  const stem = base.replace(/\.(js|ts|jsx|tsx|mjs|cjs|wxs|wxml|vue|wpy|json|wxss|css|less|scss|sass)$/i, '')
+  const stem = base.replace(/\.(js|ts|jsx|tsx|mjs|cjs|wxs|wxml|json|wxss|css|less|scss|sass)$/i, '')
   for (const ext of SCRIPT_EXTS) {
     const wanted = (stem + ext).toLowerCase()
     const exact = files.find(file => path.basename(file).toLowerCase() === wanted)

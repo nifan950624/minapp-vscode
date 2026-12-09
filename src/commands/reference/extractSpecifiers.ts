@@ -18,11 +18,11 @@ export function extractSpecifiers(content: string, filePath: string): Specifier[
   const ext = path.extname(filePath).toLowerCase()
   if (ext === '.json' || ext === '.jsonc' || ext === '.cjson') return extractJson(content)
   const found: Specifier[] = []
-  if (ext === '.wxml' || ext === '.vue' || ext === '.wpy' || ext === '.html') pushUnique(found, extractAttributes(content))
-  if (ext === '.wxss' || ext === '.css' || ext === '.less' || ext === '.scss' || ext === '.sass' || ext === '.vue' || ext === '.wpy') {
+  if (ext === '.wxml') pushUnique(found, extractAttributes(content))
+  if (ext === '.wxss' || ext === '.css' || ext === '.less' || ext === '.scss' || ext === '.sass') {
     pushUnique(found, extractImports(content))
   }
-  if (ext === '.js' || ext === '.ts' || ext === '.jsx' || ext === '.tsx' || ext === '.mjs' || ext === '.cjs' || ext === '.wxs' || ext === '.vue' || ext === '.wpy' || ext === '.coffee') {
+  if (ext === '.js' || ext === '.ts' || ext === '.jsx' || ext === '.tsx' || ext === '.mjs' || ext === '.cjs' || ext === '.wxs') {
     pushUnique(found, extractScripts(content))
   }
   return found

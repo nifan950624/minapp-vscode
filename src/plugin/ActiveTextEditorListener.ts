@@ -2,9 +2,7 @@ import { Config } from './lib/config'
 import { TextEditor, window, Disposable, workspace, TextDocument, Range, TextEditorDecorationType } from 'vscode'
 
 const COMMENT_REGEXP = /<!--([\s\S]*?)-->/g
-const DOUBLE_BIND_REGEXP = /\b(?:[\w-]+).sync\s*=\s*['"]([^'"]*)['"]/g
-// pug 语言属性前可能是 "("
-const DIRECTIVE_REGEXP = /(?:\s|\()(?:v-|bind:?|catch:?|wx:|:|@)[\w-]+(?:\.[\w-]+)?\s*=\s*['"]([^'"]*)['"]/g
+const DIRECTIVE_REGEXP = /\s(?:bind:?|catch:?|wx:)[\w-]+(?:\.[\w-]+)?\s*=\s*['"]([^'"]*)['"]/g
 const INTERPOLATION_SIMPLE_REGEXP = /\{\{\s*([\w.-\[\]]*)\s*\}\}/g // 可以匹配 a、a.b、a[1].b 等
 const INTERPOLATION_COMPLEX_REGEXP = /\{\{\s*(.*?)\s*\}\}/g
 
@@ -45,7 +43,7 @@ export default class ActiveTextEditorListener {
     const doc = editor.document
     if (this.config.disableDecorate) return
 
-    if (doc.languageId === 'wxml' || doc.languageId === 'wxml-pug') {
+    if (doc.languageId === 'wxml') {
       const cache = this.decorationCache[doc.fileName]
       if (cache && !resetCache) {
         editor.setDecorations(cache.style, cache.ranges)
@@ -64,7 +62,6 @@ export default class ActiveTextEditorListener {
 
     const comments = getRanges(text, COMMENT_REGEXP, doc, [])
     const ranges = [
-      ...getRanges(text, DOUBLE_BIND_REGEXP, doc, comments),
       ...getRanges(text, DIRECTIVE_REGEXP, doc, comments),
       ...getRanges(text, interpolation, doc, comments),
     ]
@@ -117,7 +114,7 @@ function getRanges(content: string, regexp: RegExp, doc: TextDocument, excludeRa
       let { index } = match
       let word = match[1]
       let createRange = true
-      if (regexp === DIRECTIVE_REGEXP || regexp === DOUBLE_BIND_REGEXP) {
+      if (regexp === DIRECTIVE_REGEXP) {
         index += match[0].length - word.length - 1
         createRange = shouldCreateRange(word)
       } else if (regexp === COMMENT_REGEXP) {

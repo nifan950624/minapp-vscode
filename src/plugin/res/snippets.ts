@@ -8,12 +8,6 @@ export interface Snippets {
   [key: string]: Snippet
 }
 
-export const PugSnippets: Snippets = {
-  icon: {
-    body:
-      'icon(type=___${1|success,success_no_circle,info,warn,waiting,cancel,download,search,clear|}___ size=___${2:23}___ color=___$3___) $0',
-  },
-}
 export const WxmlSnippets: Snippets = {
   swiper: {
     body: [

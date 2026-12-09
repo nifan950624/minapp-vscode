@@ -28,13 +28,13 @@ export async function createMiniprogramFiles(dir: string, name: string, group: '
   const anchor = path.join(folder, trimmed + '.json')
   const mini = findMiniProgramRoot(anchor, roots, disk, roots) || dir
   const scriptExt = config.jsExtname
-  const markupExt = config.wxmlExtname
+  const markupExt = 'wxml'
   const styleExt = config.cssExtname
   const script = path.join(folder, `${trimmed}.${scriptExt}`)
   const markup = path.join(folder, `${trimmed}.${markupExt}`)
   const style = path.join(folder, `${trimmed}.${styleExt}`)
   const json = path.join(folder, `${trimmed}.json`)
-  const scriptBody = scriptExt === 'coffee' ? '' : scriptTemplate(api)
+  const scriptBody = scriptTemplate(api)
   const jsonBody = jsonTemplate(api)
   await fs.mkdir(folder)
   await Promise.all([

@@ -26,8 +26,6 @@ import { listWxsTags } from './wxsNavigation'
 import { completeBindingExpression, completeWxmlExpression, eventHandlerPrefix } from './wxmlExpression'
 
 export default class extends AutoCompletion implements CompletionItemProvider {
-  id = 'wxml' as const
-
   provideCompletionItems(
     document: TextDocument,
     position: Position,

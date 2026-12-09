@@ -8,14 +8,14 @@ import { FsLike } from '../commands/reference/fsLike'
 import { isInside } from '../commands/reference/resolveSpecifier'
 
 const GROUP_EXTS = [
-  '.wxml', '.vue', '.wpy',
-  '.js', '.ts', '.coffee',
+  '.wxml',
+  '.js', '.ts',
   '.json',
-  '.wxss', '.css', '.less', '.scss', '.sass', '.styl',
+  '.wxss', '.css', '.less', '.scss', '.sass',
 ]
 
-const SCRIPT_EXTS = ['.ts', '.js', '.coffee']
-const STYLE_EXTS = ['.wxss', '.less', '.scss', '.sass', '.css', '.styl']
+const SCRIPT_EXTS = ['.ts', '.js']
+const STYLE_EXTS = ['.wxss', '.less', '.scss', '.sass', '.css']
 
 export interface GroupMove {
   from: string

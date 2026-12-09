@@ -9,7 +9,7 @@ import {
   window,
 } from 'vscode'
 
-import * as Prettier from 'prettier'
+import type * as Prettier from 'prettier'
 
 import { parse } from '../wxml-parser'
 import { Config } from './lib/config'

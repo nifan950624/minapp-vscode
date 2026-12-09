@@ -31,7 +31,7 @@ export interface Config {
   /** 自定义高亮样式 */
   decorateType: any
   /** 用户自定义的 snippets */
-  snippets: { wxml?: Snippets; pug?: Snippets }
+  snippets: { wxml?: Snippets }
 
   /** 自我闭合的标签 */
   selfCloseTags: string[]
@@ -47,7 +47,6 @@ export interface Config {
   disableFormat: boolean
 
   wxmlQuoteStyle: string
-  pugQuoteStyle: string
 
   reserveTags: string[]
 
@@ -55,11 +54,9 @@ export interface Config {
    * 创建组件时文件后缀类型
    */
   /** css文件 */
-  cssExtname: 'wxss' | 'css' | 'styl' | 'less' | 'sass' | 'scss'
+  cssExtname: 'wxss' | 'css' | 'less' | 'sass' | 'scss'
   /** js文件 */
-  jsExtname: 'js' | 'coffee' | 'ts'
-  /** wxml文件 */
-  wxmlExtname: 'wxml' | 'vue' | 'wpy'
+  jsExtname: 'js' | 'ts'
 
 
   /** 全局的样式文件 */
@@ -95,12 +92,10 @@ export const config: Config = {
   disableAutoConfig: false,
   disableFormat: false,
   wxmlQuoteStyle: '"',
-  pugQuoteStyle: '\'',
   reserveTags: [],
   globalStyleFiles: [],
   cssExtname: 'wxss',
   jsExtname: 'js',
-  wxmlExtname: 'wxml',
   styleExtensions: [],
   wxmlFormatter: 'wxml',
   prettyHtml: {},
@@ -126,13 +121,13 @@ function getConfig() {
   config.disableAutoConfig = minapp.get('disableAutoConfig', false)
   config.disableFormat = minapp.get('disableFormat', false)
   config.wxmlQuoteStyle = minapp.get('wxmlQuoteStyle', '"')
-  config.pugQuoteStyle = minapp.get('pugQuoteStyle', '\'')
   config.reserveTags = minapp.get('reserveTags', [])
   config.globalStyleFiles = minapp.get('globalStyleFiles', [])
-  config.styleExtensions = minapp.get('styleExtensions', [])
-  config.cssExtname = minapp.get('cssExtname', 'wxss')
-  config.jsExtname = minapp.get('jsExtname', 'js')
-  config.wxmlExtname = minapp.get('wxmlExtname', 'wxml')
+  const styleExt = minapp.get<string>('cssExtname', 'wxss')
+  config.cssExtname = styleExt === 'css' || styleExt === 'less' || styleExt === 'sass' || styleExt === 'scss' ? styleExt : 'wxss'
+  config.jsExtname = minapp.get<string>('jsExtname', 'js') === 'ts' ? 'ts' : 'js'
+  const styleExtensions = minapp.get<string[]>('styleExtensions', [])
+  config.styleExtensions = styleExtensions.filter(ext => ['wxss', 'css', 'less', 'scss', 'sass'].includes(ext.replace(/^\./, '')))
   config.wxmlFormatter = minapp.get('wxmlFormatter', 'wxml')
   config.prettyHtml = minapp.get('prettyHtml', {})
   config.prettier = minapp.get('prettier', {})

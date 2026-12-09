@@ -8,43 +8,8 @@ import * as fs from 'fs'
 import { Languages, LanguageConfig } from './language'
 import { EOL } from 'os'
 
-// <template lang="wxml/pug/wxml-pug" minapp="native/wepy/mpvue"> ；默认 minapp="mpvue"
-const vueTemplateMinappStartTag = /^\s*<template\b[^>]*(?:minapp)=['"](\w+)['"][^>]*>/
-const vueTemplateLangStartTag = /^\s*<template\b[^>]*(?:x?lang)=['"]([\w-]+)['"][^>]*>/
-const vueTemplateEndTag = /<\/template>\s*$/
-
-export function getLanguage(doc: TextDocument, pos: Position): undefined | LanguageConfig {
-  let minapp: undefined | keyof Languages
-  if (doc.languageId === 'wxml' || doc.languageId === 'wxml-pug') {
-    minapp = 'native'
-  } else {
-    doc
-      .getText()
-      .split(/\r?\n/)
-      .some((text, i) => {
-        if (!minapp && vueTemplateMinappStartTag.test(text)) minapp = RegExp.$1.replace(/['"]/g, '')
-        if (i === pos.line) return true
-        if (minapp && vueTemplateEndTag.test(text)) minapp = undefined
-        return false
-      })
-    if (!minapp) minapp = 'mpvue'
-  }
-
-  return minapp && Languages[minapp] ? Languages[minapp] : undefined
-}
-
-export function getLangForVue(doc: TextDocument, pos: Position) {
-  let lang: string | undefined
-  doc
-    .getText()
-    .split(/\r?\n/)
-    .some((text, i) => {
-      if (!lang && vueTemplateLangStartTag.test(text)) lang = RegExp.$1.replace(/['"]/g, '')
-      if (i === pos.line) return true
-      if (lang && vueTemplateEndTag.test(text)) lang = undefined
-      return false
-    })
-  return lang
+export function getLanguage(_doc: TextDocument, _pos: Position): LanguageConfig {
+  return Languages.native
 }
 
 export function getCustomOptions(config: Config, document: TextDocument) {

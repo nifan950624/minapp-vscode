@@ -22,7 +22,7 @@ const MARKUP: { [tag: string]: string[] } = {
   wxs: ['.wxs', '.js', '.ts'],
 }
 
-const STYLE_EXTS = ['.wxss', '.css', '.less', '.scss', '.sass', '.styl']
+const STYLE_EXTS = ['.wxss', '.css', '.less', '.scss', '.sass']
 const APP_STYLES = ['app.wxss', 'app.css', 'app.less', 'app.scss']
 
 export function collectPathIssues(file: string, content: string, roots: string[], fsLike: FsLike): PathIssue[] {
@@ -94,7 +94,7 @@ function shouldCheckStyle(file: string, ext: string, fsLike: FsLike): boolean {
   if (!STYLE_EXTS.includes(ext)) return false
   const dir = path.dirname(file)
   const stem = path.basename(file, ext)
-  return ['.wxml', '.vue', '.wpy'].some(markup => fsLike.isFile(path.join(dir, stem + markup)))
+  return fsLike.isFile(path.join(dir, stem + '.wxml'))
 }
 
 function isAppStyle(file: string, roots: string[]): boolean {

@@ -12,9 +12,9 @@ import { createNodeFs, FsLike, MAX_FILE_SIZE } from './fsLike'
 import { isInsideOrSame, specifierRefersTo } from './resolveSpecifier'
 
 const SOURCE_EXT = new Set([
-  '.js', '.ts', '.jsx', '.tsx', '.mjs', '.cjs', '.wxs', '.coffee',
+  '.js', '.ts', '.jsx', '.tsx', '.mjs', '.cjs', '.wxs',
   '.json', '.jsonc', '.cjson',
-  '.wxml', '.vue', '.wpy', '.html',
+  '.wxml',
   '.wxss', '.css', '.less', '.scss', '.sass',
 ])
 

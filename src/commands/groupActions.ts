@@ -22,9 +22,9 @@ import { rewriteText } from '../plugin/relocate'
 
 const IGNORE_DIRS = new Set(['node_modules', 'miniprogram_npm', 'dist', '.git', 'coverage'])
 const SOURCE_EXT = new Set([
-  '.js', '.ts', '.jsx', '.tsx', '.mjs', '.cjs', '.wxs', '.coffee',
+  '.js', '.ts', '.jsx', '.tsx', '.mjs', '.cjs', '.wxs',
   '.json', '.jsonc', '.cjson',
-  '.wxml', '.vue', '.wpy', '.html',
+  '.wxml',
   '.wxss', '.css', '.less', '.scss', '.sass',
 ])
 
@@ -56,7 +56,7 @@ export async function extractComponent(): Promise<void> {
     window.showErrorMessage(`${component} 的文件已存在`)
     return
   }
-  const scriptBody = scriptExt === 'coffee' ? '' : 'Component({\n    properties: {\n\n    },\n    data: {\n\n    },\n    methods: {\n\n    }\n});\n'
+  const scriptBody = 'Component({\n    properties: {\n\n    },\n    data: {\n\n    },\n    methods: {\n\n    }\n});\n'
   await fs.promises.writeFile(path.join(dir, `${component}.${markupExt}`), selected.endsWith('\n') ? selected : selected + '\n')
   await fs.promises.writeFile(path.join(dir, `${component}.${scriptExt}`), scriptBody)
   await fs.promises.writeFile(path.join(dir, `${component}.json`), '{\n    "component": true,\n    "usingComponents": {\n\n    }\n}\n')
@@ -153,7 +153,7 @@ async function anchorFile(resource?: Uri): Promise<string | undefined> {
   if (!candidate) return undefined
   const disk = createNodeFs()
   if (disk.isDirectory(candidate)) {
-    for (const ext of ['.wxml', '.vue', '.js', '.ts', '.json']) {
+    for (const ext of ['.wxml', '.js', '.ts', '.json']) {
       const index = path.join(candidate, 'index' + ext)
       if (disk.isFile(index)) return path.normalize(index)
     }

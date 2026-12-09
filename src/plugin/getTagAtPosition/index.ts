@@ -1,5 +1,5 @@
-import { getVueTag } from './getVueTag'
+import { getWxmlTag } from './getWxmlTag'
 
 export { Tag } from './base'
 
-export const getTagAtPosition = getVueTag
+export const getTagAtPosition = getWxmlTag

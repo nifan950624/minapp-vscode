@@ -4,7 +4,8 @@
 *******************************************************************/
 
 import { CancellationToken, DefinitionProvider, LocationLink, Position, Range, TextDocument, Uri } from 'vscode'
-import { findComponentWxml } from './componentNavigation'
+import { findComponentWxml, SourceSpan } from './componentNavigation'
+import { findComponentTagSpans } from './componentTagUsage'
 import { Config } from './lib/config'
 import { createNavigationFs, toLocationLink, workspaceRoots } from './lib/navigationFs'
 import { quotedInnerRange } from './pathRange'
@@ -16,20 +17,23 @@ export class JsonDefinitionProvider implements DefinitionProvider {
     void token
     const text = document.getText()
     const offset = document.offsetAt(position)
-    const target = findComponentWxml(
-      document.fileName,
-      text,
-      offset,
-      this.config.getResolveRoots(document),
-      createNavigationFs(),
-      workspaceRoots()
-    )
+    const roots = this.config.getResolveRoots(document)
+    const disk = createNavigationFs()
+    const limits = workspaceRoots()
+    const usages = findComponentTagSpans(document.fileName, text, offset, roots, disk, limits)
+    if (usages.length) return locationLinks(document, text, offset, usages)
+    const target = findComponentWxml(document.fileName, text, offset, roots, disk, limits)
     if (!target) return undefined
-    const origin = quotedInnerRange(text, offset)
     const span = { file: target, line: 0, character: 0, endLine: 0, endCharacter: 0 }
-    if (!origin) {
-      return [{ targetUri: Uri.file(target), targetRange: new Range(new Position(0, 0), new Position(0, 0)) }]
-    }
-    return [toLocationLink(document, origin.start, origin.end, span)]
+    return locationLinks(document, text, offset, [span])
   }
+}
+
+function locationLinks(document: TextDocument, text: string, offset: number, spans: SourceSpan[]): LocationLink[] {
+  const origin = quotedInnerRange(text, offset)
+  return spans.map(span => {
+    if (origin) return toLocationLink(document, origin.start, origin.end, span)
+    const range = new Range(new Position(span.line, span.character), new Position(span.endLine, span.endCharacter))
+    return { targetUri: Uri.file(span.file), targetRange: range, targetSelectionRange: range }
+  })
 }
