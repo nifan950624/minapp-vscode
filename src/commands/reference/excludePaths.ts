@@ -32,17 +32,6 @@ export function isExcluded(filePath: string, workspaceRoots: string[], patterns:
   return false
 }
 
-export function rgExcludeGlobs(patterns: string[]): string[] {
-  const globs: string[] = []
-  for (const raw of patterns) {
-    const pattern = normalizePattern(raw)
-    if (!pattern || path.isAbsolute(raw.trim())) continue
-    globs.push(pattern)
-    if (!pattern.includes('*')) globs.push(`${pattern}/**`)
-  }
-  return globs
-}
-
 function matchesPath(rel: string, pattern: string): boolean {
   if (globMatch(rel, pattern)) return true
   const parts = rel.split('/')

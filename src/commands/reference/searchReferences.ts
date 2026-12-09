@@ -3,14 +3,13 @@
  Author Mora <qiuzhongleiabc@126.com> (https://github.com/qiu8310)
 *******************************************************************/
 
-import { spawn } from 'child_process'
 import * as fs from 'fs'
 import * as path from 'path'
-import { isExcluded, rgExcludeGlobs } from './excludePaths'
+import { searchWithBundledRipgrep } from './bundledSearch'
+import { isExcluded } from './excludePaths'
 import { extractSpecifiers } from './extractSpecifiers'
-import { createNodeFs, FsLike } from './fsLike'
+import { createNodeFs, FsLike, MAX_FILE_SIZE } from './fsLike'
 import { isInsideOrSame, specifierRefersTo } from './resolveSpecifier'
-import { resolveRgPath } from './rgPath'
 
 const SOURCE_EXT = new Set([
   '.js', '.ts', '.jsx', '.tsx', '.mjs', '.cjs', '.wxs', '.coffee',
@@ -20,6 +19,13 @@ const SOURCE_EXT = new Set([
 ])
 
 const IGNORE_DIRS = new Set(['node_modules', 'miniprogram_npm', 'dist', '.git', 'coverage'])
+const CONFIG_NAMES = new Set(['app.json', 'module.config.json'])
+const READ_CONCURRENCY = 16
+const MAX_CACHE_FILES = 8000
+const MAX_CACHE_CHARS = 32 * 1024 * 1024
+
+const sourceCache = new Map<string, { stamp: string; text: string }>()
+let cachedChars = 0
 
 export interface ReferenceHit {
   file: string
@@ -32,6 +38,7 @@ export interface ReferenceHit {
 }
 
 export async function searchReferences(
+  rgPath: string,
   targetPath: string,
   targetIsDir: boolean,
   workspaceRoots: string[],
@@ -42,37 +49,37 @@ export async function searchReferences(
   const target = path.normalize(targetPath)
   const roots = discoverRoots(target, targetIsDir, workspaceRoots, fsLike)
   const needles = searchNeedles(target, targetIsDir)
-  const candidates = await collectCandidates(workspaceRoots, needles, excludePatterns, targetIsDir ? undefined : path.dirname(target))
+  const candidates = await collectCandidates(rgPath, workspaceRoots, target, targetIsDir, needles, excludePatterns, isCancelled)
   const hits: ReferenceHit[] = []
   const seen = new Set<string>()
 
-  for (const file of candidates) {
-    if (isCancelled?.()) break
-    const normalized = path.normalize(file)
-    if (!targetIsDir && normalized === target) continue
-    if (targetIsDir && isInsideOrSame(normalized, target)) continue
-    if (isExcluded(normalized, workspaceRoots, excludePatterns)) continue
-    const content = fsLike.readFile(normalized)
-    if (!content || content.includes('\0')) continue
+  let cursor = 0
+  const workers = Array.from({ length: Math.min(READ_CONCURRENCY, candidates.length) }, async () => {
+    while (cursor < candidates.length && !isCancelled?.()) {
+      const file = candidates[cursor++]
+      const content = await readSource(file)
+      if (!content || isCancelled?.()) continue
 
-    for (const spec of extractSpecifiers(content, normalized)) {
-      if (!specifierRefersTo(spec.spec, normalized, target, targetIsDir, roots, fsLike, spec.fromRoot)) continue
-      const key = `${normalized}:${spec.offset}`
-      if (seen.has(key)) continue
-      seen.add(key)
-      const start = positionAt(content, spec.offset)
-      const end = positionAt(content, spec.offset + spec.length)
-      hits.push({
-        file: normalized,
-        spec: spec.spec,
-        preview: lineAt(content, spec.offset),
-        line: start.line,
-        character: start.character,
-        endLine: end.line,
-        endCharacter: end.character,
-      })
+      for (const spec of extractSpecifiers(content, file)) {
+        if (!specifierRefersTo(spec.spec, file, target, targetIsDir, roots, fsLike, spec.fromRoot)) continue
+        const key = `${file}:${spec.offset}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        const start = positionAt(content, spec.offset)
+        const end = positionAt(content, spec.offset + spec.length)
+        hits.push({
+          file,
+          spec: spec.spec,
+          preview: lineAt(content, spec.offset),
+          line: start.line,
+          character: start.character,
+          endLine: end.line,
+          endCharacter: end.character,
+        })
+      }
     }
-  }
+  })
+  await Promise.all(workers)
 
   hits.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.character - b.character)
   return hits.slice(0, 2000)
@@ -87,9 +94,10 @@ export function searchNeedles(targetPath: string, isDir: boolean): string[] {
   if (parent && parent !== '.' && parent !== path.sep) {
     needles.add(`${parent}/${name}`)
     if (!isDir && base !== name) needles.add(`${parent}/${base}`)
+    if (!isDir && name === 'index') needles.add(parent)
   }
   if (isDir || name !== 'index') needles.add(`/${name}`)
-  return [...needles].filter(item => item.length >= 4)
+  return [...needles]
 }
 
 function discoverRoots(target: string, targetIsDir: boolean, workspaceRoots: string[], fsLike: FsLike): string[] {
@@ -107,86 +115,96 @@ function discoverRoots(target: string, targetIsDir: boolean, workspaceRoots: str
   return [...roots]
 }
 
-async function collectCandidates(workspaceRoots: string[], needles: string[], excludePatterns: string[], localDir?: string): Promise<string[]> {
-  const files = new Set<string>()
-  for (const root of workspaceRoots) {
-    const matched = needles.length ? await rgContent(root, needles, excludePatterns) : []
-    const configs = await rgNames(root, excludePatterns)
-    if (matched) matched.forEach(file => files.add(path.normalize(file)))
-    else (await walkSource(root, workspaceRoots, excludePatterns)).forEach(file => files.add(file))
-    if (configs) configs.forEach(file => files.add(path.normalize(file)))
-  }
-  if (localDir) (await walkSource(localDir, workspaceRoots, excludePatterns)).forEach(file => files.add(file))
-  return [...files].filter(file => !isExcluded(file, workspaceRoots, excludePatterns))
-}
-
-function rgContent(cwd: string, needles: string[], excludePatterns: string[]): Promise<string[] | undefined> {
-  const args = ['-l', '-F', '--no-messages', ...ignoreGlobs(excludePatterns), ...sourceGlobs()]
-  for (const needle of needles) args.push('-e', needle)
-  return runRg(cwd, args)
-}
-
-function rgNames(cwd: string, excludePatterns: string[]): Promise<string[] | undefined> {
-  return runRg(cwd, ['--files', '--hidden', '--iglob', '**/app.json', '--iglob', '**/module.config.json', ...ignoreGlobs(excludePatterns)])
-}
-
-function ignoreGlobs(excludePatterns: string[]): string[] {
-  const args = ['--glob', '!**/node_modules/**', '--glob', '!**/miniprogram_npm/**', '--glob', '!**/dist/**', '--glob', '!**/.git/**']
-  for (const glob of rgExcludeGlobs(excludePatterns)) args.push('--glob', `!${glob}`)
-  return args
-}
-
-function sourceGlobs(): string[] {
-  const globs: string[] = []
-  for (const ext of SOURCE_EXT) globs.push('--glob', `*${ext}`)
-  return globs
-}
-
-function runRg(cwd: string, args: string[]): Promise<string[] | undefined> {
-  return new Promise(resolve => {
-    let out = ''
-    let settled = false
-    const child = spawn(resolveRgPath(), args, { cwd, stdio: ['ignore', 'pipe', 'ignore'] })
-    const finish = (value: string[] | undefined) => {
-      if (settled) return
-      settled = true
-      resolve(value)
+async function collectCandidates(
+  rgPath: string,
+  workspaceRoots: string[],
+  target: string,
+  targetIsDir: boolean,
+  needles: string[],
+  excludePatterns: string[],
+  isCancelled?: () => boolean
+): Promise<string[]> {
+  const localDir = path.dirname(target)
+  const scanRoots = [...new Set(workspaceRoots.map(root => path.normalize(root)))]
+  const containingRoots = scanRoots.filter(root => isInsideOrSame(localDir, root))
+  const scanLocalDir = !targetIsDir && (!containingRoots.length || containingRoots.some(root => isVisibleFrom(root, localDir)))
+  const sourcePattern = `*.{${[...SOURCE_EXT].map(ext => ext.slice(1)).join(',')}}`
+  const configPattern = `{${[...CONFIG_NAMES].join(',')}}`
+  const excludes = [...IGNORE_DIRS].map(dir => `!**/${dir}/**`)
+  const builtInExcludes = excludes.flatMap(glob => ['--glob', glob])
+  // Only push patterns whose ripgrep meaning matches the extension's filter.
+  for (const raw of excludePatterns) {
+    const pattern = raw.trim().replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '')
+    if (/^\*\*\/[\w.-]+\/\*\*$/.test(pattern)) excludes.push(`!${pattern}`)
+    if (scanRoots.length === 1 && /^[\w.-]+(?:\/[\w.-]+)*$/.test(pattern) &&
+        !pattern.split('/').some(part => part === '.' || part === '..')) {
+      const glob = pattern.includes('/') ? `/${pattern}` : `**/${pattern}`
+      excludes.push(`!${glob}`, `!${glob}/**`)
     }
-    child.stdout.on('data', chunk => {
-      out += String(chunk)
-    })
-    child.on('error', () => finish(undefined))
-    child.on('close', code => {
-      if (code !== 0 && code !== 1) {
-        finish(undefined)
-        return
-      }
-      finish(out.split('\n').map(line => line.trim()).filter(Boolean).map(file => path.resolve(cwd, file)))
-    })
-  })
+  }
+  const excludeArgs = excludes.flatMap(glob => ['--glob', glob])
+  // On macOS, fewer workers reduce contention when scanning many small source files.
+  const workerArgs = process.platform === 'darwin' ? ['--threads', '4'] : []
+  const contentArgs = ['--files-with-matches', '--fixed-strings', '--max-filesize', String(MAX_FILE_SIZE),
+    '--iglob', sourcePattern, ...workerArgs, ...excludeArgs, ...needles.flatMap(needle => ['-e', needle])]
+  const configArgs = ['--files', '--glob', configPattern, ...excludeArgs]
+  const listSources = ['--files', '--iglob', sourcePattern]
+  const jobs: Promise<string[]>[] = []
+  for (const root of scanRoots) {
+    if (!needles.length || (scanLocalDir && root === localDir)) {
+      jobs.push(run(root, [...listSources, ...excludeArgs]))
+    } else {
+      jobs.push(run(root, contentArgs), run(root, configArgs))
+    }
+  }
+  // A relative "../index" may not contain the parent directory's name.
+  if (scanLocalDir && !scanRoots.includes(localDir)) jobs.push(run(localDir, [...listSources, ...builtInExcludes]))
+  const results = await Promise.all(jobs)
+  return [...new Set(results.flat())].filter(file =>
+    file !== target &&
+    !(targetIsDir && isInsideOrSame(file, target)) &&
+    !isExcluded(file, workspaceRoots, excludePatterns)
+  )
+
+  async function run(root: string, args: string[]): Promise<string[]> {
+    const files = await searchWithBundledRipgrep(rgPath, root, args, isCancelled)
+    return files.filter(file => isVisibleFrom(root, file))
+  }
 }
 
-async function walkSource(dir: string, workspaceRoots: string[], excludePatterns: string[], acc: string[] = [], depth = 0): Promise<string[]> {
-  if (depth > 12 || acc.length > 4000) return acc
-  let entries: fs.Dirent[]
+function isVisibleFrom(root: string, file: string): boolean {
+  return !path.relative(root, file).split(path.sep).some(name => name.startsWith('.') || IGNORE_DIRS.has(name))
+}
+
+async function readSource(file: string): Promise<string | undefined> {
   try {
-    entries = await fs.promises.readdir(dir, { withFileTypes: true })
-  } catch {
-    return acc
-  }
-  for (const entry of entries) {
-    if (acc.length > 4000) break
-    if (entry.name.startsWith('.')) continue
-    const full = path.join(dir, entry.name)
-    if (isExcluded(full, workspaceRoots, excludePatterns)) continue
-    if (entry.isDirectory()) {
-      if (IGNORE_DIRS.has(entry.name)) continue
-      await walkSource(full, workspaceRoots, excludePatterns, acc, depth + 1)
-    } else if (SOURCE_EXT.has(path.extname(entry.name).toLowerCase())) {
-      acc.push(path.normalize(full))
+    const stat = await fs.promises.stat(file)
+    if (!stat.isFile() || stat.size === 0 || stat.size > MAX_FILE_SIZE) return undefined
+    const stamp = `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}`
+    const cached = sourceCache.get(file)
+    if (cached?.stamp === stamp) return cached.text
+
+    const text = await fs.promises.readFile(file, 'utf8')
+    if (text.includes('\0')) return undefined
+    dropCachedSource(file)
+    sourceCache.set(file, { stamp, text })
+    cachedChars += text.length
+    while (sourceCache.size > MAX_CACHE_FILES || cachedChars > MAX_CACHE_CHARS) {
+      const oldest = sourceCache.keys().next()
+      if (oldest.done) break
+      dropCachedSource(oldest.value)
     }
+    return text
+  } catch {
+    return undefined
   }
-  return acc
+}
+
+function dropCachedSource(file: string): void {
+  const cached = sourceCache.get(file)
+  if (!cached) return
+  cachedChars -= cached.text.length
+  sourceCache.delete(file)
 }
 
 function positionAt(content: string, offset: number): { line: number; character: number } {

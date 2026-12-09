@@ -7,8 +7,12 @@ import * as assert from 'assert'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { bundledRipgrepPath, searchWithBundledRipgrep } from '../commands/reference/bundledSearch'
 import { enabledExcludePatterns, isExcluded } from '../commands/reference/excludePaths'
-import { searchReferences } from '../commands/reference/searchReferences'
+import { searchReferences as searchWithRipgrep } from '../commands/reference/searchReferences'
+
+const rgPath = bundledRipgrepPath(path.resolve(__dirname, '../..'))
+const searchReferences = searchWithRipgrep.bind(undefined, rgPath)
 
 function write(file: string, content: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true })
@@ -17,6 +21,7 @@ function write(file: string, content: string): void {
 
 describe('miniprogram references', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'minapp-references-'))
+  const relative = (file: string) => path.relative(root, file).split(path.sep).join('/')
 
   before(() => {
     write(path.join(root, 'app.json'), `{
@@ -42,7 +47,7 @@ describe('miniprogram references', () => {
 
   it('file references include pages, components, scripts and sibling files', async () => {
     const hits = await searchReferences(path.join(root, 'pages/entry/index.js'), false, [root])
-    const specs = hits.map(hit => `${path.relative(root, hit.file)} => ${hit.spec}`)
+    const specs = hits.map(hit => `${relative(hit.file)} => ${hit.spec}`)
     assert.ok(specs.some(item => item.startsWith('app.json => pages/entry/index')), specs.join('\n'))
     assert.ok(specs.some(item => item.startsWith('module.config.json => pages/entry/index')), specs.join('\n'))
     assert.ok(specs.some(item => item.includes('pages/other/index.json => ../entry/index')), specs.join('\n'))
@@ -52,7 +57,7 @@ describe('miniprogram references', () => {
 
   it('component wxml is referenced by path without extension', async () => {
     const hits = await searchReferences(path.join(root, 'pages/entry/components/cell/index.wxml'), false, [root])
-    const files = hits.map(hit => path.relative(root, hit.file))
+    const files = hits.map(hit => relative(hit.file))
     assert.ok(files.includes('pages/entry/index.json'), files.join('\n'))
     assert.ok(files.includes('pages/other/index.json'), files.join('\n'))
     assert.ok(files.includes('pages/entry/index.wxml'), files.join('\n'))
@@ -60,7 +65,7 @@ describe('miniprogram references', () => {
 
   it('directory references stay outside the directory', async () => {
     const hits = await searchReferences(path.join(root, 'pages/entry'), true, [root])
-    const files = hits.map(hit => path.relative(root, hit.file))
+    const files = hits.map(hit => relative(hit.file))
     assert.ok(files.includes('app.json'), files.join('\n'))
     assert.ok(files.includes('module.config.json'), files.join('\n'))
     assert.ok(files.includes('pages/other/index.json'), files.join('\n'))
@@ -69,7 +74,7 @@ describe('miniprogram references', () => {
 
   it('package specifier resolves to the package source', async () => {
     const hits = await searchReferences(path.join(root, 'pkg/ui/src/components/button/index.js'), false, [root])
-    const files = hits.map(hit => path.relative(root, hit.file))
+    const files = hits.map(hit => relative(hit.file))
     assert.deepStrictEqual(files, ['app.json'])
   })
 
@@ -106,6 +111,39 @@ describe('miniprogram references', () => {
     const after = await searchReferences(target, false, [root], undefined, ['**/mock/**'])
     assert.ok(!after.some(hit => hit.file.includes(`${path.sep}mock${path.sep}`)), after.map(hit => hit.file).join('\n'))
     assert.ok(after.some(hit => path.basename(hit.file) === 'app.json'))
+  })
+
+  it('finds cross-package component directory paths and refreshes changed files', async () => {
+    const target = path.join(root, 'packages/b/components/card/index.wxml')
+    const source = path.join(root, 'packages/a/pages/index.json')
+    write(target, '<view />')
+    write(source, '{"usingComponents":{"card":"../../b/components/card"}}')
+    const search = async () => (await searchReferences(target, false, [root])).map(hit => hit.spec)
+    assert.deepStrictEqual(await search(), ['../../b/components/card'])
+    assert.deepStrictEqual(await search(), ['../../b/components/card'])
+    write(source, '{"usingComponents":{}}')
+    assert.deepStrictEqual(await search(), [])
+    write(source, '{"usingComponents":{"card":"/packages/b/components/card"}}')
+    assert.deepStrictEqual(await search(), ['/packages/b/components/card'])
+    fs.unlinkSync(source)
+    assert.deepStrictEqual(await search(), [])
+  })
+
+  it('stops without returning hits when already cancelled', async () => {
+    const target = path.join(root, 'pages/entry/index.js')
+    assert.deepStrictEqual(await searchReferences(target, false, [root], () => true), [])
+  })
+
+  it('uses the packaged search program and preserves spaces in file paths', async () => {
+    const file = path.join(root, 'paths with spaces/proof.js')
+    write(file, 'bundledSearchProof')
+    const hits = await searchWithBundledRipgrep(rgPath, root, ['-lF', '-e', 'bundledSearchProof'])
+    assert.deepStrictEqual(hits, [file])
+  })
+
+  it('fails explicitly when the packaged binary is missing, without returning partial results', async () => {
+    const target = path.join(root, 'pages/entry/index.js')
+    await assert.rejects(searchWithRipgrep(path.join(root, 'missing-rg'), target, false, [root]), /无法启动扩展自带的 ripgrep/)
   })
 
   it('unrelated file has no references', async () => {

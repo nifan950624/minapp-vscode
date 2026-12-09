@@ -104,6 +104,9 @@ jobs:
       - name: Typecheck
         run: npm run test-compile
 
+      - name: Test native search
+        run: npm run test:references
+
       - name: Package VSIX
         run: npm run build:vsix
 

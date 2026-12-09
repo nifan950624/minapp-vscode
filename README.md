@@ -70,6 +70,8 @@ Vue 单文件组件里，`<template>` 可以声明小程序模板，见下文 [V
 
 忽略路径直接用编辑器的 `search.exclude`。`node_modules`、`miniprogram_npm`、`dist`、`.git`、`coverage` 另外默认忽略。
 
+查找用法使用开源包 `@vscode/ripgrep-universal` 里的 ripgrep，无需安装 `rg`。一份安装包包含各平台程序，远程工作区使用远程端对应的程序。
+
 ## 补全
 
 标签、属性和文档片段来自微信官方文档，由 [minapp-generator](https://github.com/wx-minapp/minapp-generator) 生成。
@@ -214,6 +216,8 @@ npm run test-compile
 npm run build:vsix
 ```
 
-把 `package.json` 的 `version` 和 `CHANGELOG.md` 顶部版本对齐，推送到 `main`。版本号相对上一次提交有变化时，GitHub Actions 会自动打 `v` 前缀 tag（例如 `v2.4.17`），做类型检查、打包 vsix，创建 GitHub Release，并发布到 VS Code Marketplace。也可以在 Actions 里手动跑 Deploy。手动推送的 tag 若和 `version` 不一致，发布失败；这个版本已经在别的提交上打过 tag 时也会失败。
+`npm run build:vsix` 打出一份 VSIX，并带上 `@vscode/ripgrep-universal`。
+
+把 `package.json` 的 `version` 和 `CHANGELOG.md` 顶部版本对齐，推送到 `main`。版本号相对上一次提交有变化时，GitHub Actions 会自动打 `v` 前缀 tag（例如 `v2.4.19`），做类型检查、打包 VSIX，创建 GitHub Release，并发布到 VS Code Marketplace。也可以在 Actions 里手动跑 Deploy。手动推送的 tag 若和 `version` 不一致，发布失败；这个版本已经在别的提交上打过 tag 时也会失败。
 
 Marketplace 发布使用仓库 Secret `VSCE_PAT`。在 Azure DevOps 创建 Personal Access Token，范围选 Marketplace 的 Manage，然后加到这个 GitHub 仓库的 Actions secrets。发布者账号是 `nifan950624`，扩展 ID 是 `nifan950624.wechat-minapp-vscode-plugin`。

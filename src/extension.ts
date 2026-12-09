@@ -21,6 +21,7 @@ import { createMiniprogramComponent } from './commands/createMiniprogramComponen
 import { createMiniprogramPage } from './commands/createMiniprogramPage'
 import { extractComponent, renameComponentGroup } from './commands/groupActions'
 import { findReferences } from './commands/findReferences'
+import { bundledRipgrepPath } from './commands/reference/bundledSearch'
 import { COMMANDS, CONTEXT_KEYS } from './commands/constants'
 import { registerMiniprogramFeatures } from './plugin/miniprogramDiagnostics'
 
@@ -51,7 +52,7 @@ export function activate(context: ExtensionContext): void {
     // 注册命令
     commands.registerCommand(COMMANDS.createComponent, createMiniprogramComponent),
     commands.registerCommand(COMMANDS.createPage, createMiniprogramPage),
-    commands.registerCommand(COMMANDS.findReferences, findReferences),
+    commands.registerCommand(COMMANDS.findReferences, findReferences.bind(undefined, bundledRipgrepPath(context.extensionPath))),
     commands.registerCommand(COMMANDS.extractComponent, extractComponent),
     commands.registerCommand(COMMANDS.renameGroup, renameComponentGroup),
 

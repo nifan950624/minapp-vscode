@@ -12,5 +12,9 @@ tsconfig.json
 vsc-extension-quickstart.md
 vendor/**
 
-node_modules/
-!node_modules/prettier
+node_modules/**
+!node_modules/prettier/
+!node_modules/prettier/**
+!node_modules/@vscode/
+!node_modules/@vscode/ripgrep-universal/
+!node_modules/@vscode/ripgrep-universal/**

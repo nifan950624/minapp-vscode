@@ -77,7 +77,7 @@ X.Y.Z / YYYY-MM-DD
 
 ## 5. 提交前核对
 
-有 `src/` 改动时运行 `npm run test-compile`。Deploy 使用 Node 20，依次执行 `npm install`、`npm run test-compile`、`npm run build:vsix`。类型检查失败就停。
+有 `src/` 改动时运行 `npm run test-compile`。Deploy 使用 Node 20，依次执行 `npm install`、`npm run test-compile`、`npm run test:references`、`npm run build:vsix`。类型检查失败就停。
 
 核对：
 
@@ -104,7 +104,7 @@ git push origin HEAD
 1. 触发条件是推送到 `main` 且这次改了 `package.json`，或手动运行 Deploy。普通发布不走 `workflow_dispatch`，也不要另推 tag。
 2. `prepare` 用推送前的提交（`github.event.before`）读上一版 `package.json`。版本相同则跳过发布。没有可比较的上一提交也跳过。
 3. 版本变化后，若远程已有 `v<版本>` 且不指向这次提交，工作流失败。
-4. `deploy` 在 `should_release` 为 true 时运行：Node 20、安装依赖、类型检查、打包 `wechat-minapp-vscode-plugin-<版本>.vsix`。
+4. `deploy` 在 `should_release` 为 true 时运行：Node 20、安装依赖、类型检查、验证原生查找，打包 `wechat-minapp-vscode-plugin-<版本>.vsix`。安装包带上依赖 `@vscode/ripgrep-universal`。
 5. `awk` 只取 `CHANGELOG.md` 第一段作为 Release 说明。
 6. `softprops/action-gh-release` 在这次提交上创建 tag `v<版本>`、同名 Release，并附上 vsix。这就是自动打 tag。
 7. `npx @vscode/vsce publish` 用 Secret `VSCE_PAT` 把该 vsix 发到 VS Code Marketplace。

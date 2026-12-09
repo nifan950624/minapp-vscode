@@ -2,7 +2,7 @@
   "name": "wechat-minapp-vscode-plugin",
   "displayName": "WeChat Minapp WXML",
   "description": "WXML language service for WeChat mini programs: completion, navigation, formatting, and component tools.",
-  "version": "2.4.18",
+  "version": "2.4.19",
   "publisher": "nifan950624",
   "qna": "marketplace",
   "extensionKind": [
@@ -14,9 +14,10 @@
     "webpack": "webpack --mode development",
     "webpack-dev": "webpack --mode development --watch",
     "test-compile": "npm run clear && tsc -p ./",
+    "test:references": "mocha dist/test/referenceResolve.test.js",
     "watch": "tsc -watch -p ./",
     "lint": "eslint --ext .ts,.tsx ./src",
-    "clear": "rm -rf ./dist"
+    "clear": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
   },
   "keywords": [
     "微信",
@@ -469,6 +470,7 @@
     ]
   },
   "dependencies": {
+    "@vscode/ripgrep-universal": "1.18.0",
     "json5": "^2.2.3",
     "prettier": "^1.19.1",
     "read-pkg-up": "^7.0.1",

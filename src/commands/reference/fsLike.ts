@@ -12,7 +12,7 @@ export interface FsLike {
   readFile(filePath: string): string | undefined
 }
 
-const MAX_FILE_SIZE = 1_500_000
+export const MAX_FILE_SIZE = 1_500_000
 
 export function createNodeFs(): FsLike {
   const kindCache = new Map<string, 'file' | 'dir' | 'missing'>()
