@@ -285,8 +285,27 @@ export function inRange(offset: number, start?: number, end?: number): boolean {
   return start !== undefined && end !== undefined && offset >= start && offset < end
 }
 
+const realPaths = new Map<string, string>()
+
+function canonical(file: string): string {
+  const key = path.normalize(file)
+  const cached = realPaths.get(key)
+  if (cached) return cached
+  let result = key
+  try {
+    result = fs.realpathSync(key)
+  } catch {
+    result = key
+  }
+  realPaths.set(key, result)
+  return result
+}
+
 export function sameFile(left: string | undefined, right: string | undefined): boolean {
-  return !!left && !!right && path.normalize(left) === path.normalize(right)
+  if (!left || !right) return false
+  const a = path.normalize(left)
+  const b = path.normalize(right)
+  return a === b || canonical(a) === canonical(b)
 }
 
 export function extOf(file: string): string {

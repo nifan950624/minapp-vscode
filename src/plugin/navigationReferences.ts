@@ -15,10 +15,10 @@ import {
 } from './componentNavigation'
 import { propDefinition, propKeyAt } from './componentProp'
 import { scriptMethods } from './scriptEdit'
-import { listWxsTags, wxsCallAt, wxsMemberAt, wxsMemberSpan, WxsTagInfo } from './wxsNavigation'
+import { bindingAt, bindingByExportName, wxsCallSites } from './wxsBindings'
+import { listWxsTags, wxsCallAt, wxsMemberAt, wxsMemberSpan } from './wxsNavigation'
 import {
   attrsOf,
-  callSpans,
   dedupe,
   eventHandlerAt,
   eventHandlerSpans,
@@ -67,7 +67,7 @@ type SymbolHit =
   | { kind: 'component'; file: string }
   | { kind: 'prop'; file: string; names: string[] }
   | { kind: 'wxs'; file: string }
-  | { kind: 'member'; file: string; member: string; inlineModule?: string }
+  | { kind: 'member'; file: string; member: string; exports?: string[]; inlineModule?: string }
   | { kind: 'handler'; script: string; markup: string; name: string }
 
 export function collectReferences(
@@ -125,6 +125,8 @@ function jsonSymbol(ctx: Context, filePath: string, content: string, offset: num
 }
 
 function wxsSymbol(filePath: string, content: string, offset: number): SymbolHit {
+  const binding = bindingAt(content, offset)
+  if (binding) return { kind: 'member', file: path.normalize(filePath), member: binding.local, exports: binding.exports }
   const member = wxsMemberAt(content, offset)
   if (member) return { kind: 'member', file: path.normalize(filePath), member: member.name }
   return { kind: 'wxs', file: path.normalize(filePath) }
@@ -175,9 +177,12 @@ function callSymbol(ctx: Context, filePath: string, content: string, offset: num
   if (!mod) return undefined
   if (mod.src) {
     const file = resolveWxs(ctx, mod.src, filePath)
-    return file ? { kind: 'member', file, member: call.member } : undefined
+    if (!file) return undefined
+    const text = readText(ctx, file)
+    const binding = text ? bindingByExportName(text, call.member) : undefined
+    return { kind: 'member', file, member: binding ? binding.local : call.member, exports: binding ? binding.exports : [call.member] }
   }
-  return { kind: 'member', file: path.normalize(filePath), member: call.member, inlineModule: mod.name }
+  return { kind: 'member', file: path.normalize(filePath), member: call.member, exports: [call.member], inlineModule: mod.name }
 }
 
 function insideWxs(content: string, offset: number): boolean {
@@ -186,9 +191,11 @@ function insideWxs(content: string, offset: number): boolean {
 
 function inlineMember(filePath: string, content: string, offset: number): SymbolHit | undefined {
   const host = listWxsTags(content).find(tag => offset >= tag.start && offset < tag.end)
-  const member = wxsMemberAt(content, offset)
-  if (!host || host.src || !member) return undefined
-  return { kind: 'member', file: path.normalize(filePath), member: member.name, inlineModule: host.name }
+  const binding = bindingAt(content, offset)
+  const member = binding ? undefined : wxsMemberAt(content, offset)
+  const name = binding ? binding.local : member?.name
+  if (!host || host.src || !name) return undefined
+  return { kind: 'member', file: path.normalize(filePath), member: name, exports: binding ? binding.exports : undefined, inlineModule: host.name }
 }
 
 function handlerSymbol(ctx: Context, filePath: string, content: string, offset: number): SymbolHit | undefined {
@@ -296,38 +303,19 @@ function wxsRefs(ctx: Context, target: string): ReferenceSpan[] {
   return dedupe(hits)
 }
 
-function memberRefs(ctx: Context, symbol: { file: string; member: string; inlineModule?: string }): ReferenceSpan[] {
+function memberRefs(ctx: Context, symbol: { file: string; member: string; exports?: string[]; inlineModule?: string }): ReferenceSpan[] {
   const hits: ReferenceSpan[] = []
   const own = readText(ctx, symbol.file)
   const def = own ? wxsMemberSpan(own, symbol.member) : undefined
   if (own && def) hits.push(spanAt(symbol.file, own, def.start, def.end, true))
-  for (const file of ctx.files) {
-    if (!isMarkup(extOf(file))) continue
-    const text = readText(ctx, file)
+  const wanted = symbol.exports && symbol.exports.length ? symbol.exports : [symbol.member]
+  const markup = ctx.files.filter(file => isMarkup(extOf(file)))
+  for (const call of wxsCallSites(markup, file => readText(ctx, file), (spec, from) => resolveWxs(ctx, spec, from), symbol.file, symbol.inlineModule, wanted)) {
+    const text = readText(ctx, call.file)
     if (!text) continue
-    const tags = listWxsTags(text)
-    const names = moduleNames(ctx, tags, file, symbol)
-    const blocked = tags.map(tag => [tag.start, tag.end] as [number, number])
-    for (const name of names) {
-      for (const call of callSpans(text, name, symbol.member, blocked)) hits.push(spanAt(file, text, call.start, call.end, false))
-    }
+    hits.push(spanAt(call.file, text, call.start, call.end, false))
   }
   return dedupe(hits)
-}
-
-function moduleNames(ctx: Context, tags: WxsTagInfo[], file: string, symbol: { file: string; member: string; inlineModule?: string }): string[] {
-  const names: string[] = []
-  for (const tag of tags) {
-    if (!pointsAt(ctx, tag, file, symbol)) continue
-    const effective = [...tags].reverse().find(item => item.name === tag.name)
-    if (effective === tag) names.push(tag.name)
-  }
-  return names
-}
-
-function pointsAt(ctx: Context, tag: WxsTagInfo, wxmlFile: string, symbol: { file: string; inlineModule?: string }): boolean {
-  if (tag.src) return !symbol.inlineModule && sameFile(resolveWxs(ctx, tag.src, wxmlFile), symbol.file)
-  return !!symbol.inlineModule && tag.name === symbol.inlineModule && sameFile(wxmlFile, symbol.file)
 }
 
 function componentOf(ctx: Context, wxmlFile: string, tagName: string): string | undefined {

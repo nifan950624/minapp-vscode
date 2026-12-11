@@ -315,7 +315,7 @@ function findMember(source: string, name: string): { start: number; end: number 
   return undefined
 }
 
-function maskJs(source: string): string {
+export function maskJs(source: string): string {
   let out = ''
   let index = 0
   while (index < source.length) {

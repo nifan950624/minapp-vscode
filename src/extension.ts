@@ -72,7 +72,13 @@ export function activate(context: ExtensionContext): void {
     languages.registerDefinitionProvider(markup, propDefinitionProvider),
     languages.registerDefinitionProvider([schemes('json'), schemes('jsonc')], jsonDefinitionProvider),
     languages.registerReferenceProvider(
-      markup.concat([schemes('json'), schemes('jsonc'), schemes('javascript'), schemes('typescript')]),
+      markup.concat([
+        schemes('json'),
+        schemes('jsonc'),
+        schemes('javascript'),
+        schemes('typescript'),
+        { scheme: 'file', pattern: '**/*.wxs' },
+      ]),
       navigationReferenceProvider
     ),
 

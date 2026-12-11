@@ -32,6 +32,12 @@ describe('navigation references', () => {
   const pageDWxml = path.join(mini, 'pages/d/index.wxml')
   const pageDTs = path.join(mini, 'pages/d/index.ts')
   const pageEWxml = path.join(mini, 'pages/e/index.wxml')
+  const priceWxs = path.join(mini, 'wxs/price.wxs')
+  const pagePWxs = path.join(mini, 'pages/p/index.wxs')
+  const pagePWxml = path.join(mini, 'pages/p/index.wxml')
+  const pageQWxml = path.join(mini, 'pages/q/index.wxml')
+  const pageRWxs = path.join(mini, 'pages/r/index.wxs')
+  const pageRWxml = path.join(mini, 'pages/r/index.wxml')
 
   before(() => {
     write(path.join(root, 'project.config.json'), '{ "miniprogramRoot": "mini/" }\n')
@@ -83,6 +89,30 @@ function showLocal(n) { return n }
 <!-- <view bindtap="onTap"></view> -->
 `)
     write(pageEWxml, '<view bindtap="onTap"></view>\n')
+    write(priceWxs, [
+      'function getPrice(n) {',
+      '  return n',
+      '}',
+      'module.exports = {',
+      '  price: getPrice',
+      '}',
+      '',
+    ].join('\n'))
+    write(pagePWxs, [
+      "var lib = require('../../wxs/price.wxs')",
+      'module.exports = {',
+      '  text: lib.price',
+      '}',
+      '',
+    ].join('\n'))
+    write(pagePWxml, '<wxs module="fmt" src="./index.wxs" />\n<view>{{fmt.text(item)}}</view>\n')
+    write(pageQWxml, '<wxs module="fmt" src="/wxs/price.wxs" />\n<view>{{fmt.price(item)}}</view>\n<view>{{fmt.getPrice(item)}}</view>\n')
+    write(pageRWxs, [
+      "var lib = require('../../wxs/price.wxs')",
+      'module.exports = lib',
+      '',
+    ].join('\n'))
+    write(pageRWxml, '<wxs module="fmt" src="./index.wxs" />\n<view>{{fmt.price(item)}}</view>\n')
     disk = createNodeFs()
   })
 
@@ -164,6 +194,7 @@ function showLocal(n) { return n }
     ]
     assert.deepStrictEqual(brief(refsAt(pageAWxml, 'src="../../components/coupon/util.wxs"', 1)), expected)
     assert.deepStrictEqual(brief(refsAt(pageBWxml, '/components/coupon/util.wxs', 1)), expected)
+    assert.deepStrictEqual(brief(refsAt(couponWxs, 'return orderInfo', 0)), expected)
   })
 
   it('finds wxs member calls and the function', () => {
@@ -174,6 +205,23 @@ function showLocal(n) { return n }
     ]
     assert.deepStrictEqual(brief(refsAt(pageAWxml, 'util.showCouponSell', 6)), expected)
     assert.deepStrictEqual(brief(refsAt(couponWxs, 'showCouponSell', 1)), expected)
+    assert.deepStrictEqual(brief(refsAt(couponWxs, 'function showCouponSell', 0)), expected)
+  })
+
+  it('finds wxml calls through export aliases and require', () => {
+    const expected = [
+      'D wxs/price.wxs "getPrice"',
+      'U pages/p/index.wxml "fmt.text"',
+      'U pages/q/index.wxml "fmt.price"',
+      'U pages/r/index.wxml "fmt.price"',
+    ]
+    assert.deepStrictEqual(brief(refsAt(priceWxs, 'function getPrice', 0)), expected)
+    assert.deepStrictEqual(brief(refsAt(priceWxs, 'function getPrice', 'function '.length)), expected)
+    const content = fs.readFileSync(priceWxs, 'utf8')
+    const valueAt = content.lastIndexOf('getPrice')
+    assert.ok(valueAt > content.indexOf('function getPrice'))
+    assert.deepStrictEqual(brief(collectReferences(priceWxs, content, valueAt, [root], disk, [root])), expected)
+    assert.deepStrictEqual(brief(refsAt(pageQWxml, 'fmt.price', 'fmt.'.length)), expected)
   })
 
   it('finds event handler bindings from the method and from wxml', () => {
